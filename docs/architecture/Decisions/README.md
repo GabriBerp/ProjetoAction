@@ -16,6 +16,7 @@ Registro de decisões relevantes do **ProjetoAction**. ADRs capturam *o porquê*
 | ADR-0003 | Feedback prioritariamente world-space/cena/câmera | Aceito | 2026-11-14 | HUD 2D mínimo; placeholders visuais simples; sinalização 3D de dano/estado |
 | ADR-0004 | Evolução compatível de contratos e feedback de uso | Aceito | 2026-11-14 | Manter `IUsable.Use()`; adicionar canais de resultado/eventos sem quebrar chamadores |
 | ADR-0005 | Integração com o Editor via Code Mode (em vez de MCP) | Aceito | 2026-11-17 | Ferramenta única `codemode`; conector `unity` sobre o Pipeline CLI; descoberta progressiva; bloqueio de comandos destrutivos |
+| ADR-0006 | Interface diegética (nenhuma informação ancorada na tela) | Aceito | 2026-11-28 | Substitui o “HUD 2D mínimo” do ADR-0003; olhar + `E`; menu, LAN, pausa, placar e erros como objetos do mundo; exceções: fade de tela, câmera, áudio e debug só no Editor |
 
 ## Quando criar/atualizar um ADR
 - Escolha de mecânica ou fluxo com impacto em múltiplos sistemas (ex.: inventário, interação, percepção, save).

@@ -73,3 +73,33 @@ Registro **append-only** de testes, observações e aprendizados do **ProjetoAct
 - **Achados:** antes deste incremento o inimigo estava **sem arma** (`EnemyAttack.holdPoint`/`startingItem` vazios) e com `targetMask` = 0, então o modo melee nunca acontecia; o prefab também não acertava a layer `Player` (3). A layer do jogador é `Player` (3) e não existe layer de inimigo — a arma do jogador usa `hitMask` ~0.
 - **Ações:** `SwingWeapon` (durabilidade + eventos `Swung`/`Broke`), `Pickable.throwDamage` (Z), `ThrownItem`, `WeaponSwingVisual`, `Feedback/DamageFlash`; inimigo da cena equipado com `HoldPoint` + `EnemyStick` e `targetMask` = layer `Player` (também corrigido no prefab).
 - **Status:** resolvido (visual não inspecionado em screenshot; validado por medição de rotação e cor de material)
+
+### 2026-11-28 — Fase 1 do plano single/multiplayer: esconderijo diegético
+- **Cena/build:** `Assets/Scenes/MainMenu.unity` (gerada por `Assets/Scripts/Menu/Editor/HideoutSceneBuilder.cs`), Unity 6000.6.4f1, editor via Code Mode.
+- **Objetivo:** validar o esconderijo com os três objetos diegéticos e o caminho de carga da partida, ainda sem rede.
+- **Passos:** menu `ProjetoAction/Fase 1/Construir Esconderijo`; abertura da cena; Play Mode; leitura da hierarquia para os prompts; chamada de `MenuRoom.BeginSinglePlayer` por hook temporário (nenhum input simulado).
+- **Esperado:** um prompt `[E]` por vez no objeto sob a mira; a estatueta carrega `SampleScene`; rádio e painel respondem “sem rede/sem salas nesta fase”.
+- **Observado:** os três prompts existem, mas só o do rádio fica visível (é o objeto no centro da mira do spawn); `BeginSinglePlayer` trocou para `SampleScene` (34 raízes) com fade; nenhum erro novo no console.
+- **Achados:** (1) `UnityEvent` público em componente criado por código vem nulo e quebrava o listener persistente; (2) `SaveScene` recusa gravar por cima de uma cena aberta — o construtor agora regrava a cena no lugar e trata falha de salvamento como erro; (3) foco por objeto permitia dois prompts acesos — passou a existir um único `DiegeticInteractor` no jogador, com um raycast por frame.
+- **Ações:** Fase 1 de [[notes/Singleplayer-Multiplayer-LAN]]; hook de teste removido depois da verificação.
+- **Status:** resolvido (visual não inspecionado em screenshot; validado por hierarquia, estado dos prompts e troca de cena)
+
+### 2026-11-28 — Fase 2: jogador em prefab de rede e singleplayer como host local
+- **Cena/build:** `SampleScene` alterada por `PlayerNetworkBuilder`, prefab `Assets/Prefabs/Player/RatoRede.prefab`, Unity 6000.6.4f1, Netcode for GameObjects 2.14.0 + Multiplayer Play Mode 3.0.0, editor via Code Mode.
+- **Objetivo:** extrair o jogador da cena para um prefab de rede e fazer o singleplayer rodar como host local em `127.0.0.1`, com câmera e input por dono.
+- **Passos:** instalação dos pacotes; menu **ProjetoAction/Fase 2/Extrair jogador para prefab de rede** (backup da cena, prefab, `REDE`, `Ninho`); recompilação; Play Mode direto na `SampleScene` em três sessões; leitura do console e da hierarquia em play. Nenhum input simulado.
+- **Esperado:** host escutando em `127.0.0.1:7777`, jogador spawnado pelo NGO com dono local, sem aviso de prefab no console.
+- **Observado:** `[rede] host local em 127.0.0.1:7777 (singleplayer)` e `[rede] jogador 0 spawnado (dono local: True)`; raiz `RatoRede(Clone)` com `NetworkObject`, `NetworkTransform`, `PlayerNetworkGate`, `FallDamage` e `PlayerSkin`; terceira sessão sem erro novo no console.
+- **Achados:** (1) registrar o `PlayerPrefab` também por `AddNetworkPrefab` duplica o `GlobalObjectIdHash` e o NGO remove o prefab da lista — o `PlayerPrefab` já se registra sozinho; (2) o NGO move o `NetworkManager` para `DontDestroyOnLoad`, por isso `REDE` não aparece entre as raízes da cena em play; (3) `NetworkTransform` fica em `Unity.Netcode.Components`, não em `Unity.Netcode`; (4) a captura de console do Pipeline perdeu uma linha de log numa das sessões (o spawn ocorreu nas três).
+- **Ações:** scripts em `Assets/Scripts/Network/`, prefab em `Assets/Prefabs/Player/RatoRede.prefab`, Fase 2 de [[notes/Singleplayer-Multiplayer-LAN]]; backup da cena em `.backups/` (ignorado no git).
+- **Status:** resolvido para single; duas instâncias (MPPM) dependem da Fase 3.
+
+### 2026-11-29 — Fase 3: LAN hospedar/descobrir/entrar com duas instâncias (MPPM)
+- **Cena/build:** `MainMenu` (regenerada pelo `HideoutSceneBuilder` com o wiring de rede) → `SampleScene`; cenário temporário de Multiplayer Play Mode (Main Editor + clone em `Library/VP/mppm4744795a`), Unity 6000.6.4f1, Netcode 2.14.0.
+- **Objetivo:** provar que duas instâncias se veem e se movem pelo caminho LAN (host anunciando, cliente entrando na sala descoberta).
+- **Passos:** recompilação; cenário MPPM com `MainMenu` como cena inicial; host acionado no Main e entrada acionada no clone por menus de editor temporários (nenhum input simulado); leitura dos logs `[rede]`/`[net]` dos dois consoles.
+- **Esperado:** host escutando `0.0.0.0:7777`, sala descoberta pelo painel, cliente conectado, os dois jogadores em cada lado, e o deslocamento de um dono aparecendo no outro.
+- **Observado:** host `[rede] host em 0.0.0.0:7777 (LAN)`; clone `[teste] sala: PROF-DSY4SN3 127.0.0.1 1/4`; `[rede] cliente 1 conectado`, `[rede] jogador 1 spawnado (dono local: False, pos 0,62,-1,13)` no host e `[rede] jogador 1 spawnado (dono local: True)` no cliente. Cada lado lista os dois jogadores (`ids=(0 1)`). O cliente viu o jogador do host mudando de posição (1,02 / 0,70 / -2,36 …), mas o host manteve o jogador do cliente parado em `0,62,-1,13` mesmo depois de o dono se deslocar até `3,22,8,82`.
+- **Achados:** (1) `ConnectionApproval` precisa estar ligada nos dois lados, senão o host responde `possible NetworkConfig mismatch` e derruba o cliente; (2) sem assento por `OwnerClientId` os dois nasciam sobrepostos; (3) aplicar a pose de spawn só no servidor deixava a cópia do cliente na origem do prefab, porque o dono tem autoridade do transform — agora a pose vale em todo lado; (4) o `Play Mode Scenario` precisa de `InitialScene` explícita, senão o clone abre Play numa cena vazia; (5) com cenário ativo não se pode usar `editor.playmode start`; (6) mover durante Play dispara recompilação e trava o Pipeline por minutos.
+- **Ações:** Fase 3 de [[notes/Singleplayer-Multiplayer-LAN]]; sondas e cenário de teste removidos depois da verificação.
+- **Status:** parcial — hospedar, descobrir, entrar e ver os dois jogadores resolvido; movimento do cliente para o host em aberto (host recebe o spawn na pose certa e depois não acompanha o dono).

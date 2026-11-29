@@ -1,5 +1,7 @@
 # ADR-0003: Feedback prioritariamente world-space, cena e câmera
 
+> **Atualização (2026-11-28):** o “HUD 2D mínimo” desta decisão foi **substituído** por [[architecture/Decisions/ADR-0006-interface-diegetica]] — toda interface é diegética. O restante (prioridade world-space/cena/câmera, placeholders simples, sinalização 3D de dano/estado) continua valendo.
+
 - **Status:** Aceito
 - **Data:** 2026-11-14
 - **Relacionado:** [[MOC]], [[notes/Feedback-GameFeel]], [[notes/Player]], [[notes/Inventory]], [[notes/Enemy]], [[architecture/Contract-Map]], [[architecture/Decisions/ADR-0001-inventario-sacola-lifo]], [[architecture/Decisions/ADR-0002-interacao-boca-um-item]]

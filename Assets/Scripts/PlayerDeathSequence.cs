@@ -43,12 +43,15 @@ public class PlayerDeathSequence : MonoBehaviour
 
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
+    private bool spawnPoseKnown;
     private bool noseWasActive = true;
     private Coroutine sequence;
     private Coroutine protection;
     private Transform holdPoint;
+    private Transform bodyHoldPoint;
     private int originalCullingMask;
     private bool holdPointWasActive;
+    private bool bodyHoldPointWasActive;
 
     private void Awake()
     {
@@ -58,9 +61,6 @@ public class PlayerDeathSequence : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>();
         bodyCollider = GetComponent<Collider>();
-
-        spawnPosition = transform.position;
-        spawnRotation = transform.rotation;
 
         var cam = Camera.main;
         if (cam != null)
@@ -72,8 +72,33 @@ public class PlayerDeathSequence : MonoBehaviour
             var holdTransform = FindDeepChild(mainCamera, "HoldPoint");
             if (holdTransform != null)
                 holdPoint = holdTransform;
+
+            // O item na mao pende do hold point do proprio jogador (prefab de rede).
+            bodyHoldPoint = FindDeepChild(transform, "HoldPoint");
             originalCullingMask = cam.cullingMask;
         }
+    }
+
+    // O jogador nasce num prefab de rede na origem e so depois o PlayerNetworkGate o leva ao
+    // ponto de spawn, entao a pose de respawn nao pode ser lida no Awake.
+    public void SetSpawnPose(Vector3 position, Quaternion rotation)
+    {
+        spawnPosition = position;
+        spawnRotation = rotation;
+        spawnPoseKnown = true;
+    }
+
+    private void Start() => ResolveSpawnPose();
+
+    private void ResolveSpawnPose()
+    {
+        // Start roda depois do OnNetworkSpawn que posiciona o clone; se ninguem informou a pose,
+        // ela vem do ponto de spawn (ou do lugar onde o jogador ja esta).
+        if (spawnPoseKnown) return;
+
+        var point = NetworkSpawnPoint.First;
+        if (point != null) SetSpawnPose(point.Position, point.Rotation);
+        else SetSpawnPose(transform.position, transform.rotation);
     }
 
     private void OnEnable()
@@ -111,6 +136,12 @@ public class PlayerDeathSequence : MonoBehaviour
         {
             holdPointWasActive = holdPoint.gameObject.activeSelf;
             holdPoint.gameObject.SetActive(false);
+        }
+
+        if (bodyHoldPoint != null)
+        {
+            bodyHoldPointWasActive = bodyHoldPoint.gameObject.activeSelf;
+            bodyHoldPoint.gameObject.SetActive(false);
         }
     }
 
@@ -180,6 +211,8 @@ public class PlayerDeathSequence : MonoBehaviour
 
     private void Respawn()
     {
+        if (!spawnPoseKnown) ResolveSpawnPose(); // sem isso o respawn cairia na origem do prefab
+
         if (rb != null)
         {
             rb.linearVelocity = Vector3.zero;
@@ -260,5 +293,8 @@ public class PlayerDeathSequence : MonoBehaviour
         // Restaura o HoldPoint.
         if (holdPoint != null)
             holdPoint.gameObject.SetActive(holdPointWasActive);
+
+        if (bodyHoldPoint != null)
+            bodyHoldPoint.gameObject.SetActive(bodyHoldPointWasActive);
     }
 }
