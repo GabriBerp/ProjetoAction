@@ -9,6 +9,9 @@ public class LanBeacon : MonoBehaviour
 {
     public const int DiscoveryPort = 47777;
 
+    // Tag do protocolo: mural e anuncio combinam nesta string.
+    public const string Tag = "ProjetoAction/1";
+
     private UdpClient socket;
     private IPEndPoint broadcast;
     private IPEndPoint loopback;
@@ -70,7 +73,8 @@ public class LanBeacon : MonoBehaviour
     {
         if (socket == null) return;
 
-        var bytes = Encoding.UTF8.GetBytes($"ProjetoAction/1|{room}|{port}|{players}|{maxPlayers}");
+        // A versao vai junto: o mural recusa sala de build diferente sem nem tentar entrar.
+        var bytes = Encoding.UTF8.GetBytes($"{Tag}|{room}|{NetworkVersion.Value}|{port}|{players}|{maxPlayers}");
 
         try
         {

@@ -77,7 +77,6 @@ public class DialogueDirector : MonoBehaviour
         }
 
         Instance = this;
-        mainCamera = Camera.main;
         CachePlayer();
     }
 
@@ -88,7 +87,8 @@ public class DialogueDirector : MonoBehaviour
 
     private void CachePlayer()
     {
-        look = FindAnyObjectByType<PlayerLook>();
+        // A conversa e sempre do jogador deste processo, nunca do primeiro da cena.
+        look = LocalPlayer.Look;
         if (look == null) return;
 
         player = look.transform;
@@ -96,7 +96,7 @@ public class DialogueDirector : MonoBehaviour
         health = player.GetComponent<Health>();
         hand = player.GetComponent<PlayerHand>();
 
-        if (mainCamera == null) mainCamera = Camera.main;
+        mainCamera = LocalPlayer.Camera;
         if (mainCamera != null)
         {
             brain = mainCamera.GetComponent<CinemachineBrain>();

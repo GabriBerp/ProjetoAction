@@ -34,7 +34,7 @@ public class FeedbackPopups : MonoBehaviour
     {
         if (!FeedbackBus.TryDescribe(cue, value, out string text, out Color color)) return;
 
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         Vector3 jitter = cam != null ? cam.transform.right * Random.Range(-horizontalJitter, horizontalJitter) : Vector3.zero;
 
         Popup popup = Acquire();
@@ -70,7 +70,7 @@ public class FeedbackPopups : MonoBehaviour
 
     private void Update()
     {
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         if (cam == null) return;
 
         for (int i = active.Count - 1; i >= 0; i--)

@@ -103,3 +103,44 @@ Registro **append-only** de testes, observações e aprendizados do **ProjetoAct
 - **Achados:** (1) `ConnectionApproval` precisa estar ligada nos dois lados, senão o host responde `possible NetworkConfig mismatch` e derruba o cliente; (2) sem assento por `OwnerClientId` os dois nasciam sobrepostos; (3) aplicar a pose de spawn só no servidor deixava a cópia do cliente na origem do prefab, porque o dono tem autoridade do transform — agora a pose vale em todo lado; (4) o `Play Mode Scenario` precisa de `InitialScene` explícita, senão o clone abre Play numa cena vazia; (5) com cenário ativo não se pode usar `editor.playmode start`; (6) mover durante Play dispara recompilação e trava o Pipeline por minutos.
 - **Ações:** Fase 3 de [[notes/Singleplayer-Multiplayer-LAN]]; sondas e cenário de teste removidos depois da verificação.
 - **Status:** parcial — hospedar, descobrir, entrar e ver os dois jogadores resolvido; movimento do cliente para o host em aberto (host recebe o spawn na pose certa e depois não acompanha o dono).
+
+### 2026-11-30 — Fase 3: movimento replicado nos dois sentidos (e a causa do "jogador parado")
+- **Cena/build:** `MainMenu` → `SampleScene`; cenário temporário de Multiplayer Play Mode (Main Editor + clone em `Library/VP/mppm4744795a`), Unity 6000.6.4f1, Netcode 2.14.0.
+- **Objetivo:** descobrir por que o host mantinha o jogador do cliente na pose de spawn no teste anterior e confirmar movimento nos dois sentidos.
+- **Passos:** diagnósticos movidos para dentro do `PlayerNetworkGate` (a sonda externa não sobrevivia à troca de cena nem ao Play sem domain reload); cada cópia passou a logar `pos`, `commit` (`NetworkTransform.CanCommitToTransform`) e `kin` a cada 3 s; o cliente andou 2 s em passos de 1,5 m/s a partir dos 20 s de cena; leitura dos dois consoles.
+- **Esperado:** autoridade do transform no dono e posição do cliente aparecendo no host.
+- **Observado:** dono com `commit=True`/`kin=False` e cópia remota com `commit=False`/`kin=True` nos dois editores; cliente andou de `0,62,-1,13` até `3,65,-1,13` e o host mostrou o mesmo `3,65,-1,13`; na rodada anterior o host moveu o próprio jogador de `-0,08,-1,13` para `0,93,-1,13` e o cliente mostrou o mesmo `0,93,-1,13`.
+- **Achados:** (1) o "jogador do cliente parado" era **medição errada**: a sonda externa vinha de sessões de Play empilhadas (sem domain reload), com objetos de jogador antigos e posições impossíveis para o próprio jogador do host (3,55 → -4,45 no mesmo intervalo) — o `NetworkTransform` já estava em `AuthorityMode = Owner` e sempre replicou; (2) `CharacterMotor` sobrescreve `linearVelocity` todo `FixedUpdate`, então um teste de movimento por velocidade é anulado com o motor ligado; (3) `SetPositionAndRotation` no dono não chega ao servidor se a pose só for aplicada no servidor, por isso `PlaceAtSpawn()` agora roda em toda cópia; (4) `PlayModeScenario` criado por CLI exige `--name` e nasce com `InitialScene` vazia, que precisa ser preenchida à mão.
+- **Ações:** diagnóstico removido do `PlayerNetworkGate` (ficou só o log de spawn com posição), cenário e menu de teste apagados, recompilação limpa.
+- **Status:** resolvido — movimento replicado nos dois sentidos; visual não inspecionado em screenshot.
+
+### 2026-11-30 — Fase 3: IP digitado, recusa por versão e volta ao esconderijo
+- **Cena/build:** `MainMenu` regerada pelo `HideoutSceneBuilder` → `SampleScene`; duas instâncias do Multiplayer Play Mode (Main Editor + clone em `Library/VP/mppm4744795a`).
+- **Objetivo:** fechar os três casos que faltavam da Fase 3 — entrada manual de IP, sala de versão diferente e queda do host.
+- **Passos:** `NetworkVersion` no anúncio e no payload de conexão; painel lendo o teclado em foco; `MenuReturnNotice` no rádio; menus temporários acionando hospedar, discar `127.0.0.1` e derrubar o host; pacote UDP de sala com versão `9` enviado para a 47777 para simular build diferente. Nenhum input simulado.
+- **Esperado:** painel recusa sala de versão diferente e entra no IP discado; cliente que perde o host volta ao esconderijo com o motivo no rádio.
+- **Observado:** com beacon v9, `visor='127.0.0.1  versao 9' podeUsar=False`; `Dial("127.0.0.1")` levou a `[rede] conectando em 127.0.0.1:7777` e `[rede] conectado ao host (cliente 1)`; o host registrou `[rede] conexao recusada: versao ''` para um pedido sem versão; ao derrubar o host, o cliente logou `[rede] voltando ao esconderijo: Caiu da sala: o host saiu`, a cena ativa voltou a `MainMenu` e o `Radio/Recado` passou a mostrar `Caiu da sala: o host saiu`.
+- **Achados:** (1) o painel escolhe a sala mais recente, então um beacon falso só ganha do host real quando este não está anunciando; (2) `ScreenFader` é persistente, então a volta termina mesmo com o `NetworkManager` destruído, mas é preciso `Shutdown()` antes de trocar de cena, senão ele continua tentando reconectar por baixo do esconderijo; (3) o texto digitado precisa ser lido só com o painel em foco, senão as teclas do jogador viram endereço.
+- **Ações:** `NetworkVersion.cs`, `MenuReturnNotice.cs`, `RoomPanel` (teclado + IP + versão), `NetworkBootstrap` (payload, recusa, volta), `LanBeacon`/`RoomDirectory` (versão no anúncio), `HideoutNetworkWiring`; menus e cenário de teste removidos.
+- **Status:** resolvido — os três casos verificados por log e estado de cena; teclado do painel exercitado pela mesma função que os dígitos usam, não por teclas reais.
+
+### 2026-11-30 — Fase 3: motivo real da recusa no recado do rádio
+- **Cena/build:** `SampleScene` (com `maxPlayers` temporariamente em 1 para provocar a recusa) + `MainMenu`; duas instâncias do Multiplayer Play Mode.
+- **Objetivo:** o cliente recusado pelo host voltava dizendo "Sem resposta em {ip}" em vez de "Sala cheia"/versão.
+- **Passos:** `OnClientDisconnected` passou a ler `NetworkManager.DisconnectReason` antes dos motivos genéricos; hospedagem com sala de 1 vaga e clone discando `127.0.0.1`; leitura dos dois consoles e das plaquinhas no esconderijo.
+- **Esperado:** o recado no rádio mostrar o motivo enviado pelo host.
+- **Observado:** host `[rede] cliente 1 saiu` sem criar jogador; clone `[rede] voltando ao esconderijo: Sala cheia`, cena ativa `MainMenu` e `Radio/Recado: 'Sala cheia'`; painel mostrou a sala como `1/1`.
+- **Achados:** o `DisconnectReason` chega preenchido no cliente quando o host recusa na aprovação; quando o host simplesmente encerra sem motivo, o campo vem vazio e o recado cai no texto genérico.
+- **Ações:** `NetworkBootstrap.OnClientDisconnected`; `maxPlayers` restaurado ao valor padrão depois do teste; menu e cenário de teste removidos.
+- **Status:** resolvido — "Sala cheia" verificado; recusa por versão confirmada no teste seguinte.
+- **Nota:** o clone do MPPM usa `Assets` por symlink (mesmo código), então não existe build com outra versão; para exercitar a recusa por versão o cliente foi forçado a mandar `"9"` numa linha temporária do `StartClient`, revertida logo depois.
+
+### 2026-11-30 — Fase 3: recusa por versão chegando no rádio
+- **Cena/build:** `MainMenu` → `SampleScene`; host e clone do Multiplayer Play Mode com o mesmo código, mas o `StartClient` enviando a versão `9` temporariamente (host em `1`).
+- **Objetivo:** confirmar que a recusa por versão também chega ao rádio com o motivo real, e não só "Sala cheia".
+- **Passos:** hospedar no Main; clone discando `127.0.0.1` pelo painel; leitura dos consoles e das plaquinhas depois da volta.
+- **Esperado:** host `conexao recusada: versao '9'` e recado no rádio com o motivo.
+- **Observado:** host `[rede] conexao recusada: versao '9'`; clone `[rede] voltando ao esconderijo: Versao diferente (host 1, voce 9)`, cena `MainMenu` e `Radio/Recado: 'Versao diferente (host 1, voce 9)'`; painel seguiu mostrando a sala `127.0.0.1  1/4`.
+- **Achados:** o motivo chega inteiro, com as duas versões, e o cliente cai no caminho de volta sem nunca criar jogador.
+- **Ações:** linha temporária revertida (`ConnectionData` volta a `NetworkVersion.Value`), menu e cenário de teste apagados.
+- **Status:** resolvido.

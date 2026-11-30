@@ -15,10 +15,14 @@ public class RoomDirectory : MonoBehaviour
     {
         public string Address;
         public string Name;
+        public string Version;
         public int Port;
         public int Players;
         public int MaxPlayers;
         public float SeenAt;
+
+        // Sala de build diferente aparece no mural, mas nao aceita entrada.
+        public bool Compatible => NetworkVersion.Matches(Version);
     }
 
     private readonly Dictionary<string, LanRoom> rooms = new Dictionary<string, LanRoom>();
@@ -79,16 +83,17 @@ public class RoomDirectory : MonoBehaviour
     {
         var text = Encoding.UTF8.GetString(bytes);
         var parts = text.Split('|');
-        if (parts.Length != 5 || parts[0] != "ProjetoAction/1") return;
+        if (parts.Length != 6 || parts[0] != LanBeacon.Tag) return;
 
-        if (!int.TryParse(parts[2], out int port)) return;
-        if (!int.TryParse(parts[3], out int players)) return;
-        if (!int.TryParse(parts[4], out int maxPlayers)) return;
+        if (!int.TryParse(parts[3], out int port)) return;
+        if (!int.TryParse(parts[4], out int players)) return;
+        if (!int.TryParse(parts[5], out int maxPlayers)) return;
 
         rooms[address] = new LanRoom
         {
             Address = address,
             Name = parts[1],
+            Version = parts[2],
             Port = port,
             Players = players,
             MaxPlayers = maxPlayers,

@@ -62,7 +62,7 @@ public class PlayerDeathSequence : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         bodyCollider = GetComponent<Collider>();
 
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         if (cam != null)
         {
             mainCamera = cam.transform;
@@ -114,6 +114,14 @@ public class PlayerDeathSequence : MonoBehaviour
     private void OnDied()
     {
         if (sequence != null) return;
+
+        // A camera pode ter sido cacheada antes do spawn de rede deste corpo.
+        if (mainCamera == null)
+        {
+            var cam = LocalPlayer.Camera;
+            if (cam != null) mainCamera = cam.transform;
+        }
+
         if (mainCamera == null) return;
         sequence = StartCoroutine(DeathSequence());
     }
@@ -274,7 +282,7 @@ public class PlayerDeathSequence : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
-        var playerLook = FindAnyObjectByType<PlayerLook>();
+        var playerLook = LocalPlayer.Look;
         if (playerLook == null) return;
         if (playerLook.GetComponent<Health>() == null) return;
         if (playerLook.GetComponent<PlayerDeathSequence>() != null) return;

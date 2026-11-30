@@ -53,10 +53,10 @@ public class DiegeticInteractor : MonoBehaviour
         current = null;
     }
 
-    // Primeiro obstaculo que nao e o proprio corpo do rato.
+    // Primeiro obstaculo que nao e corpo de jogador: a mira e a deste processo.
     private DiegeticInteractable FindTarget()
     {
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         if (cam == null) return null;
 
         var ray = new Ray(cam.transform.position, cam.transform.forward);
@@ -65,10 +65,15 @@ public class DiegeticInteractor : MonoBehaviour
 
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
+        int playerLayer = LayerMask.NameToLayer("Player");
+
         foreach (var hit in hits)
         {
             var hitTransform = hit.collider.transform;
             if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+
+            // O corpo do outro jogador nao pode tapar o que este esta mirando.
+            if (playerLayer >= 0 && hit.collider.gameObject.layer == playerLayer) continue;
 
             return hit.collider.GetComponentInParent<DiegeticInteractable>();
         }

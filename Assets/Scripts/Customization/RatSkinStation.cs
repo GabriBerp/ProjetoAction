@@ -68,7 +68,7 @@ public class RatSkinStation : MonoBehaviour
 
     private void Update()
     {
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         if (cam == null) return;
 
         view = cam.transform;
@@ -266,16 +266,8 @@ public class RatSkinStation : MonoBehaviour
         return false;
     }
 
-    private static Transform playerRoot;
-
-    private static Transform PlayerRoot()
-    {
-        if (playerRoot != null) return playerRoot;
-
-        var look = FindAnyObjectByType<PlayerLook>();
-        playerRoot = look != null ? look.transform : null;
-        return playerRoot;
-    }
+    // O corpo a ignorar no raycast e o do jogador deste processo (em rede ha varios).
+    private static Transform PlayerRoot() => LocalPlayer.Root;
 
     private void FaceCamera(Transform target)
     {

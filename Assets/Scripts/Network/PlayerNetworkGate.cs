@@ -26,12 +26,22 @@ public class PlayerNetworkGate : NetworkBehaviour
         Debug.Log($"[rede] jogador {OwnerClientId} spawnado (dono local: {IsOwner}, pos {transform.position.x:F2},{transform.position.z:F2})");
     }
 
+    private Camera ownCamera;
+    private AudioListener ownListener;
+
     private void ApplyOwnership(bool owner)
     {
         if (viewRig != null) viewRig.enabled = owner;
         if (look != null) look.enabled = owner;
         if (moveInput != null) moveInput.enabled = owner;
         if (hand != null) hand.enabled = owner;
+
+        // Duas cameras e dois ouvintes na cena tornam Camera.main e o audio ambiguos:
+        // cada processo so renderiza e escuta pelo corpo que controla.
+        if (ownCamera == null) ownCamera = GetComponentInChildren<Camera>(true);
+        if (ownListener == null) ownListener = GetComponentInChildren<AudioListener>(true);
+        if (ownCamera != null) ownCamera.enabled = owner;
+        if (ownListener != null) ownListener.enabled = owner;
 
         if (motor != null)
         {

@@ -20,7 +20,7 @@ public class WorldSign : MonoBehaviour
     {
         if (!billboard || label == null) return;
 
-        var cam = Camera.main;
+        var cam = LocalPlayer.Camera;
         if (cam == null) return;
 
         label.rotation = Quaternion.LookRotation(label.position - cam.transform.position, Vector3.up);

@@ -157,20 +157,22 @@ Decisão registrada em [[architecture/Decisions/ADR-0006-interface-diegetica]] (
 - Fora desta fase (Fase 3/5): `NetworkSceneManager`, escolha de sala no esconderijo, `LocalPlayer` para `DialogueDirector`/`RatSkinStation`, `NetworkPuzzleState`.
 - **Pronto quando:** duas instâncias (Editor + build, ou MPPM) se veem, se movem, cada uma com sua câmera, sem input duplicado; single sem diferença perceptível. → **Parcial:** single verificado; duas instâncias dependem da Fase 3.
 
-### Fase 3 — LAN: hospedar, descobrir, entrar (implementada; movimento do cliente para o host pendente)
+### Fase 3 — LAN: hospedar, descobrir, entrar ✅
 
-> **Estado:** implementada em 2026-11-29 e testada com duas instâncias do Multiplayer Play Mode. Host escuta a LAN, cliente entra pelo endereço da sala descoberta, os dois veem os dois jogadores e o host aparece andando na tela do cliente. **Pendente:** o host não viu o jogador do cliente sair do lugar — a posição do dono no cliente não chega ao servidor (`NetworkTransform` em `AuthorityMode = Owner` na configuração, causa ainda não identificada). Registro: [[notes/Playtest-Log]] (2026-11-29).
+> **Estado:** concluída. Implementada em 2026-11-29, fechada em 2026-11-30 com duas instâncias do Multiplayer Play Mode: host escuta a LAN, cliente entra pelo endereço da sala descoberta, os dois veem os dois jogadores e o movimento aparece nos dois sentidos (cliente andando 3 m e o host acompanhando; host andando e o cliente acompanhando). O "jogador do cliente parado" do primeiro teste era medição errada da sonda externa, que lia objetos de sessões antigas acumuladas no Play Mode — dentro do `NetworkObject` a autoridade sempre esteve certa (`CanCommitToTransform = True` no dono, `False` na cópia do servidor). Registro: [[notes/Playtest-Log]] (2026-11-29 e 2026-11-30).
 
 - `Assets/Scripts/Network/NetworkSession.cs` — intenção de sessão (`Mode`, `Address`) com `PlaySingle()`, `PlayHost()` e `PlayClient(address)`; o reset estático roda em `SubsystemRegistration` para sobreviver ao domain reload.
 - `Assets/Scripts/Network/NetworkBootstrap.cs` — `Host` abre `SetConnectionData("0.0.0.0", 7777, "0.0.0.0")` (escuta a LAN), `Client` usa o IP recebido, `Single` segue em `127.0.0.1`; `ConnectionApproval` ligada **nos dois lados** (sem isso o pedido do cliente sai sem payload e o host responde `possible NetworkConfig mismatch`), com sala de até 4 e recusa `"Sala cheia"`.
-- `Assets/Scripts/Network/LanBeacon.cs` — anúncio UDP 1 Hz (`ProjetoAction/1|{sala}|{porta}|{jogadores}|{máximo}`) para `IPAddress.Broadcast` e `127.0.0.1` na porta 47777; roda só no host e atualiza a contagem na aprovação.
+- `Assets/Scripts/Network/LanBeacon.cs` — anúncio UDP 1 Hz (`ProjetoAction/1|{sala}|{versão}|{porta}|{jogadores}|{máximo}`) para `IPAddress.Broadcast` e `127.0.0.1` na porta 47777; roda só no host e atualiza a contagem na aprovação.
 - `Assets/Scripts/Menu/RoomDirectory.cs` — escuta a 47777 com `ReuseAddress`, guarda as salas vistas (expiração de 3,5 s) e expõe `Best` (a mais recente).
 - `Assets/Scripts/Menu/RoomPanel.cs` — mostra `"{endereço} {jogadores}/{máximo}"` e entra na sala mais recente; sem sala fica travado em `Sem sala na rede`.
 - `Assets/Scripts/Menu/MenuRoom.cs` — `BeginSinglePlayer()`, `BeginHost()`, `BeginClient(address)` e `Leave()`, todos com fade; o rádio hospeda, o painel do cofre entra.
 - `Assets/Scripts/Menu/Editor/HideoutNetworkWiring.cs` — chamado por `HideoutSceneBuilder` para ligar rádio → `BeginHost`, painel → `RoomPanel`, e criar o `RoomDirectory` na raiz.
 - Assento por jogador: `NetworkSpawnPoint.SeatPosition((int)OwnerClientId)` desloca 0,7 m no eixo lateral, em todas as cópias do jogador (o dono tem autoridade do transform e não herdaria a pose aplicada pelo servidor).
-- Fora desta fase: entrada manual de IP, recusa por versão diferente e volta ao esconderijo com motivo na desconexão.
-- **Pronto quando:** PC A hospeda, PC B vê a plaquinha e entra; IP manual funciona; sala cheia e versão diferente são recusadas. → **Parcial:** hospedar, descobrir, entrar e ver os dois jogadores funciona em duas instâncias; falta o movimento do cliente aparecer no host e os casos de IP manual/versão/queda.
+- `Assets/Scripts/Network/NetworkVersion.cs` — versão do protocolo, enviada no anúncio e no `NetworkConfig.ConnectionData`; o host recusa pedido de versão diferente (ou sem versão) com o motivo na aprovação.
+- Entrada manual de IP: com o painel em foco, os dígitos, o ponto e o Backspace do teclado escrevem no visor; o `[E]` entra no endereço digitado. Sem cursor e sem campo de texto na tela (ADR-0006).
+- `Assets/Scripts/Menu/MenuReturnNotice.cs` — quando o host cai (ou a sala não responde), o `NetworkBootstrap` desliga o `NetworkManager`, volta para `MainMenu` com fade e deixa o motivo escrito no rádio, tirado do `NetworkManager.DisconnectReason` quando o host recusou ("Sala cheia", "Versao diferente…"), caindo em `Caiu da sala: o host saiu` (se chegou a entrar) ou `Sem resposta em {ip}` só quando não há motivo.
+- **Pronto quando:** PC A hospeda, PC B vê a plaquinha e entra; IP manual funciona; sala cheia e versão diferente são recusadas. → **Cumprido em duas instâncias:** hospedar, descobrir, entrar, mover nos dois sentidos, IP digitado no painel, sala de versão diferente recusada e volta ao esconderijo com o motivo no rádio. IP manual testado pela mesma função que os dígitos usam (sem teclas reais).
 
 ### Fase 4 — Vida, dano e PVP
 

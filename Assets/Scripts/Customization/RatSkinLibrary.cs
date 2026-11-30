@@ -23,7 +23,7 @@ public static class RatSkinLibrary
     // Material que o jogador ja esta vestindo (skin padrao da cena).
     public static Material PlayerBodyMaterial()
     {
-        var look = UnityEngine.Object.FindAnyObjectByType<PlayerLook>();
+        var look = LocalPlayer.Look;
         if (look == null) return null;
 
         var renderer = look.GetComponentInChildren<SkinnedMeshRenderer>();

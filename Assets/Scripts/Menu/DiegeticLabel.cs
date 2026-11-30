@@ -70,7 +70,7 @@ public class DiegeticLabel : MonoBehaviour
 
         if (view == null)
         {
-            var cam = Camera.main;
+            var cam = LocalPlayer.Camera;
             if (cam == null) return;
             view = cam.transform;
         }

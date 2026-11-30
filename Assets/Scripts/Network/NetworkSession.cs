@@ -16,6 +16,13 @@ public static class NetworkSession
     // Endereco do host, lido pelo NetworkBootstrap do lado cliente.
     public static string Address { get; private set; } = "127.0.0.1";
 
+    // Por que a partida devolveu o rato ao esconderijo; o radio mostra e limpa.
+    public static string ReturnReason { get; private set; } = "";
+
+    public static void SetReturnReason(string reason) => ReturnReason = reason ?? "";
+
+    public static void ClearReturnReason() => ReturnReason = "";
+
     public static void PlaySingle()
     {
         Mode = GameMode.Single;
@@ -36,5 +43,9 @@ public static class NetworkSession
 
     // Sem domain reload a intencao de uma sessao anterior sobreviveria para a proxima.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => PlaySingle();
+    private static void ResetStatics()
+    {
+        PlaySingle();
+        ClearReturnReason();
+    }
 }
