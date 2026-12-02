@@ -8,6 +8,11 @@ public interface IDamageable
     // Implementacao padrao: quem nao liga pra origem do dano (caixas, barris) nao precisa mudar nada.
     void ReceberDano(int d, Component attacker) => ReceberDano(d);
 }
+// Quem pode ser empurrado por ataques. A velocidade e em m/s, no espaco do mundo.
+public interface IKnockbackable
+{
+    void ApplyKnockback(Vector3 velocity);
+}
 // Quem esta segurando o item. Cada slot tem a sua posicao local propria no Pickable,
 // entao o mesmo item encaixa na boca do jogador e um pouco abaixo no inimigo.
 public enum HoldSlot
@@ -84,6 +89,7 @@ public enum DefenseResult
     PerfectParry,
     GuardBreak
 }
+
 public interface IItemInfo
 {
     string DisplayName { get; }

@@ -11,7 +11,7 @@ public class PlayerSkin : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
-        var look = LocalPlayer.Look;
+        var look = FindAnyObjectByType<PlayerLook>();
         if (look == null) return;
         if (look.GetComponent<PlayerSkin>() != null) return;
 
@@ -51,12 +51,11 @@ public class PlayerSkin : MonoBehaviour
         foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
             Add(renderer);
 
-        // O rato visivel em primeira pessoa mora embaixo da camera deste jogador;
-        // GameObject.Find pegaria o nariz do outro em rede.
-        var view = LocalPlayer.Camera;
-        if (view == null) return;
+        // O rato visivel em primeira pessoa mora embaixo da camera, nao do Player.
+        var nose = GameObject.Find("PlayerNose");
+        if (nose == null) return;
 
-        foreach (var renderer in view.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach (var renderer in nose.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             Add(renderer);
     }
 

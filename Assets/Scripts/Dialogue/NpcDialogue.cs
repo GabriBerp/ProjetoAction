@@ -50,7 +50,16 @@ public class NpcDialogue : MonoBehaviour
         if (showMarkers) BuildMarkers();
     }
 
-    private void Start() => player = LocalPlayer.Root;
+    private void Start()
+    {
+        var look = FindAnyObjectByType<PlayerLook>();
+        if (look != null) player = look.transform;
+        else
+        {
+            var tagged = GameObject.FindGameObjectWithTag("Player");
+            if (tagged != null) player = tagged.transform;
+        }
+    }
 
     private void OnDisable()
     {
@@ -59,8 +68,6 @@ public class NpcDialogue : MonoBehaviour
 
     private void Update()
     {
-        // O jogador nasce pela rede depois da cena: reencontra o local quando faltar.
-        if (player == null) player = LocalPlayer.Root;
         if (player == null) return;
 
         bool busy = DialogueDirector.PlayerBusy;
@@ -78,7 +85,7 @@ public class NpcDialogue : MonoBehaviour
 
     private void LateUpdate()
     {
-        var camera = LocalPlayer.Camera;
+        var camera = Camera.main;
         if (camera == null) return;
 
         if (markerRoot != null && markerRoot.gameObject.activeSelf)

@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &545089268824470437
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7894442062233382591}
+  m_Layer: 0
+  m_Name: HoldPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7894442062233382591
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 545089268824470437}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0.22}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1331618904186847715}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1580874708574660104
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10,15 +41,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.036155533
+      value: -5.63
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.084
+      value: -0.048
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 35.819237
+      value: 14.11
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -52,9 +83,16 @@ PrefabInstance:
       propertyPath: m_Name
       value: Enemy
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7894442062233382591}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       insertIndex: -1
@@ -86,7 +124,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7159522194309471909}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7618234273154441268}
   m_SourcePrefab: {fileID: 100100000, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
+--- !u!4 &1331618904186847715 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
+  m_PrefabInstance: {fileID: 1580874708574660104}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1815246392871934809 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: eadca0f5a72058547812ce39c8a81c0b, type: 3}
@@ -128,7 +174,7 @@ NavMeshAgent:
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
-  m_StoppingDistance: 0
+  m_StoppingDistance: 1
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
@@ -204,11 +250,12 @@ MonoBehaviour:
   eyes: {fileID: 0}
   size: 2
   applySizeScale: 1
-  baseHealth: 100
+  previewScaleInEditor: 1
+  baseHealth: 20
   baseSpeed: 3
   turnSpeed: 360
   autoSetupOnStart: 1
-  nodeSearchRadius: 40
+  nodeSearchRadius: 12
   nodeReachDistance: 8
   nodeTimeout: 40
   viewDistance: 12
@@ -223,8 +270,29 @@ MonoBehaviour:
   visionInterval: 0.15
   chaseSpeedMultiplier: 1.25
   loseSightTime: 4
+  searchDuration: 6
+  searchRadius: 6
+  searchLookTime: 0.8
+  hearingMultiplier: 1
   restTime: {x: 3, y: 5}
   chaseTireInterval: {x: 6, y: 12}
+  lowHealthRetreat: 0.35
+  retreatDistance: 10
+  retreatDuration: 3
+  retreatCooldown: 5
+  canJump: 1
+  jumpMaxHeight: 1.3
+  jumpMaxDistance: 3
+  stuckJumpDelay: 0.45
+  jumpCooldown: 2
+  stuckSampleInterval: 0.25
+  fetchItemOnDamageChance: 0.05
+  itemSearchRadius: 15
+  itemReachDistance: 0.9
+  itemSeekTimeout: 25
+  itemMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!114 &5806486343041742277
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,7 +305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f5c8808b675b3341bba57e6d88aeb66, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
-  holdPoint: {fileID: 0}
+  holdPoint: {fileID: 7894442062233382591}
   startingItem: {fileID: 0}
   health: {fileID: 2433098173820438762}
   defense: {fileID: 7159522194309471909}
@@ -246,7 +314,7 @@ MonoBehaviour:
     m_Bits: 8
   meleeRange: 1.8
   meleeCooldown: 1.2
-  rangedRange: 10
+  rangedRange: 20
   rangedCooldown: 2
 --- !u!114 &6506907080458224157
 MonoBehaviour:
@@ -295,7 +363,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2fa1a22625b08f46acb2e8b99c972ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
-  maxHealth: 100
+  maxHealth: 20
   invulnerable: 0
   stunDuration: 0
   disableOnDeath: []
@@ -329,3 +397,20 @@ MonoBehaviour:
   perfectParryWindow: 0.2
   perfectParryStun: 2
   guardBreakStun: 2
+--- !u!114 &7618234273154441268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1815246392871934809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25fcd5da1698aa34c9ab850f451d4167, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageFlash
+  health: {fileID: 0}
+  flashColor: {r: 1, g: 0.18, b: 0.12, a: 1}
+  flashStrength: 0.85
+  flashDuration: 0.18
+  emissionIntensity: 2.5

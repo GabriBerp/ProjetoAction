@@ -144,3 +144,12 @@ Registro **append-only** de testes, observações e aprendizados do **ProjetoAct
 - **Achados:** o motivo chega inteiro, com as duas versões, e o cliente cai no caminho de volta sem nunca criar jogador.
 - **Ações:** linha temporária revertida (`ConnectionData` volta a `NetworkVersion.Value`), menu e cenário de teste apagados.
 - **Status:** resolvido.
+
+### 2026-12-01 — Jogador local por processo (prompt e câmera)
+- **Cena/build:** `SampleScene` e `MainMenu`; Main + clone `Player 2` do Multiplayer Play Mode.
+- **Objetivo:** em rede, cada processo mira, conversa, foca com `[E]` e renderiza pelo **seu** jogador, e não pelo primeiro `PlayerLook`/`Camera.main` da cena.
+- **Esperado:** uma câmera e um `AudioListener` ligados por processo; prompt só do que a própria câmera mira; `LocalPlayer.Root` igual ao corpo local.
+- **Observado:** no cliente, `LocalPlayer.Camera` ficou na posição do próprio corpo (0,62), `camerasLigadas=1`, `ouvintesLigados=1` e o foco caiu só no alvo criado à frente da sua câmera; no host, antes do ajuste, o `Root` resolvia para a cópia remota.
+- **Achados:** (1) `Camera.main` e `FindAnyObjectByType<PlayerLook>()` pegavam a cópia do outro jogador; (2) o host recusava a própria conexão na aprovação (payload de versão vazio), então ficava sem `PlayerObject` local; (3) sem domain reload o resolvedor estático precisa se revalidar ao trocar de cena.
+- **Ações:** `LocalPlayer.cs` novo; troca nos consumidores; `PlayerNetworkGate` desliga câmera/ouvinte do corpo remoto; `Approve` aceita a conexão do host; menu e cenário de teste removidos.
+- **Status:** cliente verificado; falta um playtest novo para confirmar o corpo local do host — a sessão do MPPM caía antes da medição, e o harness temporário foi apagado.
