@@ -1,11 +1,11 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class CameraEffects : MonoBehaviour
 {
     [SerializeField] private Rigidbody rb;
     [SerializeField] private CharacterMotor motor;
 
-    [Header("Balanço")]
+    [Header("BalanÃ§o")]
     [SerializeField] private float frequency = 1.8f;
     [SerializeField] private float verticalAmount = 0.05f;
     [SerializeField] private float horizontalAmount = 0.03f;
@@ -19,12 +19,17 @@ public class CameraEffects : MonoBehaviour
     [SerializeField] private float stiffness = 120f;
     [SerializeField] private float damping = 12f;
 
-    private Vector3 restPos;        // posição de repouso, nunca muda
-    private Vector3 bobOffset;      // estado do balanço
+    private Vector3 restPos;        // posiÃ§Ã£o de repouso, nunca muda
+    private Vector3 bobOffset;      // estado do balanÃ§o
     private float timer;
     private float impactOffset;     // estado do impacto
     private float impactVel;
 
+    private float shake;
+    public void Blast(Vector3 center, float radius)
+    {
+        shake = Mathf.Max(shake, 0.22f * Mathf.Clamp01(1f - Vector3.Distance(transform.position, center) / Mathf.Max(radius, 0.01f)));
+    }
     void Awake()
     {
         restPos = transform.localPosition;
@@ -45,7 +50,7 @@ public class CameraEffects : MonoBehaviour
     {
         float dt = Time.deltaTime;
 
-        // --- Balanço ---
+        // --- BalanÃ§o ---
         Vector3 vel = rb.linearVelocity;
         vel.y = 0f;
         float speed = vel.magnitude;
@@ -67,8 +72,9 @@ public class CameraEffects : MonoBehaviour
         impactVel += force * dt;
         impactOffset += impactVel * dt;
 
-        // Posição absoluta: sempre repouso + efeitos
-        transform.localPosition = restPos + bobOffset + new Vector3(0f, impactOffset, 0f);
+        // PosiÃ§Ã£o absoluta: sempre repouso + efeitos
+        transform.localPosition = restPos + bobOffset + new Vector3(0f, impactOffset, 0f) + Random.insideUnitSphere * shake;
+        shake = Mathf.MoveTowards(shake, 0f, dt * 0.4f);
         
         // Debug.Log($"rest:{restPos.y:F3}  impact:{impactOffset:F3}  local:{transform.localPosition.y:F3}  parent:{transform.parent.position.y:F3}");
     }

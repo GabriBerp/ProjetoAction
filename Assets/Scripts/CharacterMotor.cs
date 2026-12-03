@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -11,18 +11,18 @@ public class CharacterMotor : MonoBehaviour
     private Rigidbody rb;
     private IMoveInput input;
     private int onGround = 0;
-    private float lastFallSpeed;   // velocidade vertical (descendo) do último FixedUpdate
+    private float lastFallSpeed;   // velocidade vertical (descendo) do Ãºltimo FixedUpdate
     private Vector3 localDir;
     private bool jumpRequested;
 
     public bool IsGrounded => onGround > 0;
 
-    // Parâmetro: velocidade da queda no momento do impacto (valor positivo)
+    // ParÃ¢metro: velocidade da queda no momento do impacto (valor positivo)
     public event Action<float> Landed;
     private float speed;
     public event Action Jumped;
     public bool IsMoving => localDir.sqrMagnitude > 0.01f;
-    public bool Locked { get; set; }   // true = stun/morte (não move nem pula)
+    public bool Locked { get; set; }   // true = stun/morte (nÃ£o move nem pula)
     private PlayerLook look;
     [SerializeField] private float airJumpForce = 5.5f;
     [SerializeField] private int maxAirJumps = 1;
@@ -45,8 +45,8 @@ public class CharacterMotor : MonoBehaviour
     [SerializeField] private float waterSpeedMultiplier = 0.6f;  // velocidade com 100% submerso
     [SerializeField] private float waterGravityCancel = 0.85f;   // 0 = sem efeito, 1 = gravidade zerada
     [SerializeField] private float waterVerticalDrag = 4f;       // quanto mais, mais "lento" sobe/desce
-    [SerializeField] private float swimForce = 4f;               // impulso de cada "braçada"
-    [SerializeField] private float swimThreshold = 0.5f;        // submersão mínima pra poder nadar
+    [SerializeField] private float swimForce = 4f;               // impulso de cada "braÃ§ada"
+    [SerializeField] private float swimThreshold = 0.5f;        // submersÃ£o mÃ­nima pra poder nadar
 
     public float Submersion { get; set; }
     private bool CanSwim => Submersion >= swimThreshold;
@@ -69,12 +69,12 @@ public class CharacterMotor : MonoBehaviour
         else
         {
             localDir = Vector3.ClampMagnitude(input.MoveDirection, 1f);
-            // acumula: se o FixedUpdate ainda não rodou, o pedido não se perde
+            // acumula: se o FixedUpdate ainda nÃ£o rodou, o pedido nÃ£o se perde
             if (input.ConsumeJump()) jumpRequested = true;
         }
 
         float waterMul = Mathf.Lerp(1f, waterSpeedMultiplier, Submersion);
-        speed = (input.Run ? baseSpeed * runMultiplier : baseSpeed) * waterMul;
+        speed = (input.Run ? baseSpeed * runMultiplier : baseSpeed) * waterMul * (GetComponent<Health>()?.SpeedMultiplier ?? 1f);
 
         EmitFootsteps();
     }
@@ -106,8 +106,8 @@ public class CharacterMotor : MonoBehaviour
         else if (yVel < 0f)
             yVel = 0f;
 
-        // yVel <= 0.01 evita recarregar pulos nos ticks logo após o pulo, quando
-        // o OnCollisionExit ainda não chegou e IsGrounded continua true.
+        // yVel <= 0.01 evita recarregar pulos nos ticks logo apÃ³s o pulo, quando
+        // o OnCollisionExit ainda nÃ£o chegou e IsGrounded continua true.
         if (IsGrounded && yVel <= 0.01f)
         {
             coyoteTimer = coyoteTime;
@@ -121,7 +121,7 @@ public class CharacterMotor : MonoBehaviour
         if (Submersion > 0f)
         {
             float dt = Time.fixedDeltaTime;
-            // cancela parte da gravidade (flutuação) e amortece a velocidade vertical
+            // cancela parte da gravidade (flutuaÃ§Ã£o) e amortece a velocidade vertical
             yVel += -Physics.gravity.y * waterGravityCancel * Submersion * dt;
             yVel = Mathf.Lerp(yVel, 0f, waterVerticalDrag * Submersion * dt);
         }
@@ -133,15 +133,15 @@ public class CharacterMotor : MonoBehaviour
             {
                 if (CanSwim)
                 {
-                    yVel = swimForce;                 // cada aperto = uma braçada
+                    yVel = swimForce;                 // cada aperto = uma braÃ§ada
                     coyoteTimer = 0f;
-                    airJumpsLeft = maxAirJumps;       // sair da água não gasta o pulo duplo
-                    Jumped?.Invoke();                 // remova se isso toca som/animação de pulo
+                    airJumpsLeft = maxAirJumps;       // sair da Ã¡gua nÃ£o gasta o pulo duplo
+                    Jumped?.Invoke();                 // remova se isso toca som/animaÃ§Ã£o de pulo
                 }
                 if (coyoteTimer > 0f)
                 {
                     yVel = jumpForce;
-                    coyoteTimer = 0f;   // impede um segundo pulo "de chão" durante a subida
+                    coyoteTimer = 0f;   // impede um segundo pulo "de chÃ£o" durante a subida
                     Jumped?.Invoke();
                 }
                 else if (airJumpsLeft > 0)
@@ -167,7 +167,7 @@ public class CharacterMotor : MonoBehaviour
     {
         if (!c.gameObject.CompareTag("Ground")) return;
 
-        // Só dispara se estava no ar (onGround == 0 antes de incrementar)
+        // SÃ³ dispara se estava no ar (onGround == 0 antes de incrementar)
         if (onGround == 0 && lastFallSpeed > 0f)
         {
             Landed?.Invoke(lastFallSpeed);

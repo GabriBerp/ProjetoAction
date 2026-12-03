@@ -26,6 +26,19 @@ public class TransitionDoor : MonoBehaviour
 
     public string DoorId => doorId;
 
+    // Usado por cutscenes/eventos que precisam reusar o ponto de chegada de uma porta.
+    public Transform ArrivalPoint => arrivalPoint;
+
+    public static TransitionDoor Find(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+
+        foreach (var door in FindObjectsByType<TransitionDoor>(FindObjectsInactive.Include))
+            if (door.doorId == id) return door;
+
+        return null;
+    }
+
     // Depois de carregar um save a cena recomeça; se a troca estava em andamento a flag
     // estática ficaria travada e nenhuma porta funcionaria mais.
     public static void ClearBusy() => busy = false;

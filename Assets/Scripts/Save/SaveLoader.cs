@@ -35,6 +35,9 @@ public class SaveLoader : MonoBehaviour
     {
         loading = true;
 
+        // O ScreenFader clarearia sozinho ao carregar a cena; aqui quem manda no preto é este fluxo.
+        ScreenFader.HoldAfterLoad = true;
+
         yield return ScreenFader.Instance.FadeTo(1f, fadeOut ? 0.5f : 0.05f);
 
         string scene = string.IsNullOrEmpty(slot.scene) ? SceneManager.GetActiveScene().name : slot.scene;
@@ -44,6 +47,7 @@ public class SaveLoader : MonoBehaviour
         {
             Debug.LogError($"SaveLoader: cena '{scene}' não está no Build Settings.");
             loading = false;
+            ScreenFader.HoldAfterLoad = false;
             yield return ScreenFader.Instance.FadeTo(0f, 0.4f);
             yield break;
         }
@@ -73,6 +77,7 @@ public class SaveLoader : MonoBehaviour
         }
 
         yield return ScreenFader.Instance.FadeTo(0f, 0.6f);
+        ScreenFader.HoldAfterLoad = false;
         loading = false;
     }
 

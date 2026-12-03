@@ -251,7 +251,7 @@ MonoBehaviour:
   size: 2
   applySizeScale: 1
   previewScaleInEditor: 1
-  baseHealth: 20
+  baseHealth: 130
   baseSpeed: 3
   turnSpeed: 360
   autoSetupOnStart: 1
@@ -389,14 +389,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Defense
   health: {fileID: 2433098173820438762}
   facing: {fileID: 0}
-  maxCharges: 3
-  rechargeDelay: 1
-  rechargeTime: 2
+  maxCharges: 4
+  rechargeDelay: 0.8
+  rechargeTime: 1.6
   blockAngle: 140
-  blockCooldown: 0.35
+  blockCooldown: 0.3
   perfectParryWindow: 0.2
-  perfectParryStun: 2
-  guardBreakStun: 2
+  perfectParryStun: 2.2
+  guardBreakStun: 1.8
 --- !u!114 &7618234273154441268
 MonoBehaviour:
   m_ObjectHideFlags: 0

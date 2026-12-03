@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 // Dano de arremesso: qualquer item seguravel arremessado contra um alvo causa Z de dano
 // (Pickable.throwDamage, minimo 0). Se o item for uma arma corpo-a-corpo, o impacto tambem
@@ -31,6 +31,7 @@ public class ThrownItem : MonoBehaviour
     // Chamado depois do Drop: o item ja esta solto, com a forca aplicada.
     public void Launch(int throwDamage, Component throwerComponent)
     {
+        GetComponent<ThrowableHazard>()?.Arm();
         damage = Mathf.Max(0, throwDamage);   // Z nunca negativo
         thrower = throwerComponent;
         if (body == null) body = GetComponent<Rigidbody>();
@@ -94,3 +95,4 @@ public class ThrownItem : MonoBehaviour
         return true;
     }
 }
+

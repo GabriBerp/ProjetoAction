@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 public class Pickable : MonoBehaviour, IPickable
@@ -20,7 +20,8 @@ public class Pickable : MonoBehaviour, IPickable
     private Collider[] colliders;
     private IHoldListener[] listeners;
 
-    public bool IsHeld { get; private set; }
+    private bool held;
+    public bool IsHeld { get => held || (GetComponent<ThrowableHazard>()?.Armed ?? false); private set => held = value; }
     public int ThrowDamage => Mathf.Max(0, throwDamage);
     private CuboGrabber currentGrabber;
 
@@ -157,3 +158,4 @@ public class Pickable : MonoBehaviour, IPickable
             Mathf.Abs(parentScale.z) > 0.0001f ? worldScale.z / parentScale.z : worldScale.z);
     }
 }
+

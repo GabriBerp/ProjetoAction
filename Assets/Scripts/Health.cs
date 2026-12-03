@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
@@ -62,6 +62,29 @@ public class Health : MonoBehaviour, IDamageable, IHealth
     {
         AnyDamaged = null;
         AnyDied = null;
+    }
+
+    private readonly System.Collections.Generic.Dictionary<Effects, float> effects = new();
+    private float nextRegen;
+    public bool HasEffect(Effects effect) => effects.TryGetValue(effect, out float end) && end >= Time.time;
+    public float SpeedMultiplier => HasEffect(Effects.Agitated) ? 1.25f : 1f;
+    public void ApplyEffect(Effects effect, float duration)
+    {
+        effects[effect] = Time.time + Mathf.Max(0f, duration);
+        if (effect == Effects.Satiated) nextRegen = Time.time + 1f;
+    }
+    public void RemoveEffect(Effects effect) => effects.Remove(effect);
+    private void Update()
+    {
+        if (!dead && effects.TryGetValue(Effects.Satiated, out float end))
+        {
+            while (nextRegen <= end && nextRegen <= Time.time)
+            {
+                Heal(3);
+                nextRegen += 1f;
+            }
+            if (Time.time > end) effects.Remove(Effects.Satiated);
+        }
     }
 
     private void Awake()
@@ -139,6 +162,7 @@ public class Health : MonoBehaviour, IDamageable, IHealth
     public void ResetState()
     {
         if (stunRoutine != null) { StopCoroutine(stunRoutine); stunRoutine = null; }
+        effects.Clear();
         dead = false;
         stunned = false;
         health = maxHealth;
@@ -148,11 +172,12 @@ public class Health : MonoBehaviour, IDamageable, IHealth
         HealthChanged?.Invoke(health, maxHealth);
     }
 
-    // Save/load: repõe a vida exata sem passar pelo fluxo de dano nem acordar o stun.
+    // Save/load: repÃµe a vida exata sem passar pelo fluxo de dano nem acordar o stun.
     public void RestoreCurrent(int value)
     {
         if (stunRoutine != null) { StopCoroutine(stunRoutine); stunRoutine = null; }
 
+        effects.Clear();
         dead = false;
         stunned = false;
         health = Mathf.Clamp(value, 1, maxHealth);

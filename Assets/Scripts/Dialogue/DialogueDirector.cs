@@ -8,7 +8,8 @@ using UnityEngine.InputSystem;
 public class DialogueDirector : MonoBehaviour
 {
     public static DialogueDirector Instance { get; private set; }
-    public static bool PlayerBusy => Instance != null && Instance.active;
+    // Cutscene também é conversa: inimigos e chefe ignoram o jogador enquanto ela roda.
+    public static bool PlayerBusy => (Instance != null && Instance.active) || CutsceneDirector.IsPlaying;
     public bool IsActive => active;
 
     [Header("Ritmo do texto")]

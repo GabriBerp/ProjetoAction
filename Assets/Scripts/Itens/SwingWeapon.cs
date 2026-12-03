@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -46,6 +46,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
     private Transform aim;
     private float nextSwingTime;
     private float swingEndTime;
+    [SerializeField] private int initialDurability = -1;
     private int durability;
     private bool broken;
     private readonly HashSet<IDamageable> hitBuffer = new HashSet<IDamageable>();
@@ -79,7 +80,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
 
     private void Awake()
     {
-        durability = Mathf.Max(0, maxDurability);
+        durability = initialDurability < 0 ? Mathf.Max(0, maxDurability) : Mathf.Clamp(initialDurability, 0, maxDurability);
     }
 
     public void SetOwner(Health newOwner, Transform newAim)
@@ -227,3 +228,4 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
         Gizmos.DrawWireSphere(origin + direction * Mathf.Max(0f, range - hitRadius), hitRadius);
     }
 }
+

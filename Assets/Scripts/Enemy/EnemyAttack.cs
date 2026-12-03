@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 // Ataque do inimigo. O modo depende do item na mao:
@@ -90,6 +90,7 @@ public class EnemyAttack : MonoBehaviour, IAttackFilter
     {
         var c = candidate as Component;
         if (c == null) return false;
+        if (c.GetComponent<ThrowableHazard>() != null) return !c.GetComponent<ThrowableHazard>().Armed;
         if (c.GetComponent<ISwingWeapon>() != null) return true;
         if (c.GetComponent<IUsable>() == null) return false;
 
@@ -123,7 +124,7 @@ public class EnemyAttack : MonoBehaviour, IAttackFilter
 
         item = newItem;
         Mode = swing != null ? AttackMode.Melee
-             : usable != null ? AttackMode.Ranged
+             : (usable != null || itemComponent.GetComponent<ThrowableHazard>() != null) ? AttackMode.Ranged
                               : AttackMode.None;
 
         // Slot do inimigo: posicao propria do item (um pouco abaixo da do jogador) e
@@ -165,6 +166,16 @@ public class EnemyAttack : MonoBehaviour, IAttackFilter
         }
         else
         {
+            var hazard = (item as Component)?.GetComponent<ThrowableHazard>();
+            if (hazard != null)
+            {
+                var obj = hazard.gameObject;
+                Unequip(transform.forward * 8f + Vector3.up * 2f);
+                var thrown = obj.GetComponent<ThrownItem>() ?? obj.AddComponent<ThrownItem>();
+                thrown.Launch(0, health);
+                ItemUsed?.Invoke();
+                return true;
+            }
             // Pente vazio: recarrega em vez de "atirar" no vazio (a arma recusa o disparo).
             if (ammo != null && ammo.Ammo <= 0)
             {
@@ -173,7 +184,9 @@ public class EnemyAttack : MonoBehaviour, IAttackFilter
             }
 
             nextAttackTime = Time.time + rangedCooldown;
+            var consumable = (item as Component)?.GetComponent<Consumable>();
             usable.Use();
+            if (consumable != null && consumable.Consumed) OnConsumed();
             ItemUsed?.Invoke();
         }
         return true;
@@ -198,5 +211,13 @@ public class EnemyAttack : MonoBehaviour, IAttackFilter
         Mode = AttackMode.None;
     }
 
+    public void OnConsumed()
+    {
+        item = null; usable = null; swing = null; owned = null;
+        reloadable = null; ammo = null; Mode = AttackMode.None;
+    }
+
     private void OnDied() => Unequip(transform.forward * 2f + Vector3.up);
 }
+
+

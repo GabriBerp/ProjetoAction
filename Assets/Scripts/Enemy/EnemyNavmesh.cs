@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -57,7 +57,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
     [Tooltip("Tempo parado olhando em volta em cada ponto da busca.")]
     [SerializeField] private float searchLookTime = 0.8f;
 
-    [Header("Audição (tiro, impacto, passos)")]
+    [Header("AudiÃ§Ã£o (tiro, impacto, passos)")]
     [Tooltip("Multiplicador do raio do som. 0 = surdo.")]
     [SerializeField] private float hearingMultiplier = 1f;
 
@@ -159,7 +159,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
         }
     }
 
-    private float PatrolSpeed => baseSpeed * profile.speedMultiplier;
+    private float PatrolSpeed => baseSpeed * profile.speedMultiplier * (health?.SpeedMultiplier ?? 1f);
     private float ChaseSpeed => PatrolSpeed * chaseSpeedMultiplier;
 
     // ---------- ciclo de vida ----------
@@ -281,10 +281,20 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
         StartPatrol();
     }
 
+    private float nextHealSearch;
     private void Update()
     {
         if (state == EnemyState.Dead || locked || !agent.isOnNavMesh) return;
 
+        if (Time.time >= nextHealSearch && state != EnemyState.FetchItem && attack != null)
+        {
+            nextHealSearch = Time.time + 1f;
+            if (health != null && health.Current < health.Max * 0.4f && TryFindLooseItem(out var food, true))
+            {
+                attack.Unequip(Vector3.zero);
+                BeginFetchItem(food);
+            }
+        }
         visionTimer -= Time.deltaTime;
         if (visionTimer <= 0f)
         {
@@ -302,6 +312,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             case EnemyState.Retreat:   TickRetreat();   break;
         }
 
+        agent.speed = (state == EnemyState.Patrol || state == EnemyState.Resting) ? PatrolSpeed : ChaseSpeed * (state == EnemyState.Chase && chargeTimer > 0f ? profile.chargeSpeed : 1f);
         TickJumpAssist();
     }
 
@@ -842,7 +853,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
         if (TryFindLooseItem(out Pickable found)) BeginFetchItem(found);
     }
 
-    private bool TryFindLooseItem(out Pickable found)
+    private bool TryFindLooseItem(out Pickable found, bool healingOnly = false)
     {
         found = null;
 
@@ -858,6 +869,9 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             if (pickable == null || pickable.IsHeld) continue;
 
             // So arma ou utilizavel: nao larga o porrete pra pegar um ColorCube.
+            var food = pickable.GetComponent<Consumable>();
+            if (healingOnly && food == null) continue;
+            if (!healingOnly && food != null && health.Current >= health.Max * 0.4f) continue;
             if (!attack.CanUse(pickable)) continue;
 
             var rbItem = pickable.GetComponent<Rigidbody>();
@@ -905,6 +919,12 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             // Uma coisa na boca por vez: larga o que tem pra pegar o que achou no chao.
             if (attack.HasWeapon) attack.Unequip(transform.forward * 1.5f + Vector3.up * 1.5f);
             attack.Equip(pickable);
+            var food = pickable.GetComponent<Consumable>();
+            if (food != null && attack.CurrentItem == pickable)
+            {
+                food.Use();
+                if (food.Consumed) attack.OnConsumed();
+            }
 
             if (canSee && target != null) StartChase();
             else StartPatrol();
@@ -1107,3 +1127,6 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
         Gizmos.DrawWireSphere(transform.position, retreatDistance);
     }
 }
+
+
+

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 // Missil reto: voa na direcao fixada no disparo e explode ao tocar em qualquer coisa solida
@@ -49,6 +49,7 @@ public class BossMissile : MonoBehaviour
         exploded = true;
         CancelInvoke();
 
+        HazardVisuals.Burst(transform.position, radius);
         hitRoots.Clear();
         int n = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, damageMask,
                                               QueryTriggerInteraction.Ignore);
@@ -75,3 +76,4 @@ public class BossMissile : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, radius);
     }
 }
+

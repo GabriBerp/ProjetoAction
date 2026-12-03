@@ -1,18 +1,18 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using System;
 
 public class PlayerHand : MonoBehaviour
 {
-    [Header("Referências")]
+    [Header("ReferÃªncias")]
     [SerializeField] private Transform cameraTransform;
-    [SerializeField] private Transform holdPoint; // filho da câmera, na frente dela
+    [SerializeField] private Transform holdPoint; // filho da cÃ¢mera, na frente dela
     [SerializeField] private Backpack backpack;
     [Tooltip("Vazio = procura no proprio objeto ou nos pais.")]
     [SerializeField] private Health health;
     [SerializeField] private Defense defense;
 
-    [Header("Configuração")]
+    [Header("ConfiguraÃ§Ã£o")]
     [SerializeField] private float pickupRange = 3f;
     [SerializeField] private float throwForce = 10f;
     [SerializeField] private float maxThrowMultiplier = 10f;
@@ -72,7 +72,9 @@ public class PlayerHand : MonoBehaviour
     {
         if (heldSwing == null)
         {
+            var consumable = (heldItem as Component)?.GetComponent<Consumable>();
             heldUsable.Use();
+            if (consumable != null && consumable.Consumed) ClearHeld();
             ItemUsed?.Invoke();
             return;
         }
@@ -128,13 +130,13 @@ public class PlayerHand : MonoBehaviour
 
         if (heldItem != null)
         {
-            // Com item na mão: guarda (só se a bolsa tiver espaço)
+            // Com item na mÃ£o: guarda (sÃ³ se a bolsa tiver espaÃ§o)
             if (backpack.TryStore(heldItem))
                 ClearHeld();
         }
         else
         {
-            // Mão vazia: puxa o último item guardado
+            // MÃ£o vazia: puxa o Ãºltimo item guardado
             if (backpack.TryRetrieve(out IPickable item))
             {
                 item.PickUp(holdPoint);
@@ -187,7 +189,7 @@ public class PlayerHand : MonoBehaviour
         HeldChanged?.Invoke(pickable);
     }
 
-    // Save/load: põe de volta na mão o item que estava na boca quando o jogo foi salvo.
+    // Save/load: pÃµe de volta na mÃ£o o item que estava na boca quando o jogo foi salvo.
     public void RestoreHeld(IPickable item)
     {
         if (item == null)
@@ -198,7 +200,7 @@ public class PlayerHand : MonoBehaviour
 
         if (holdPoint == null)
         {
-            Debug.LogWarning($"{name}: sem holdPoint, não é possível restaurar o item da mão.", this);
+            Debug.LogWarning($"{name}: sem holdPoint, nÃ£o Ã© possÃ­vel restaurar o item da mÃ£o.", this);
             return;
         }
 
