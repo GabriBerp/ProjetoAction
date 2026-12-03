@@ -55,37 +55,37 @@ public static class RatSizeExtensions
             // Mini: assustadico. Recua com mais de metade da vida, circula de longe e procura pouco.
             case RatSize.Mini:
                 return new RatSizeProfile(
-                    speed: 1.60f, health: 0.40f, scale: new Vector3(0.52f, 1.00f, 0.31f), winded: false,
-                    archetype: RatArchetype.Skittish, retreatScale: 1.60f,
+                    speed: 1.70f, health: 0.45f, scale: new Vector3(0.52f, 1.00f, 0.31f), winded: false,
+                    archetype: RatArchetype.Skittish, retreatScale: 1.55f,
                     circle: 0.55f, circleRadius: 7f, chargeFrom: 0f, chargeSpeed: 1f, searchScale: 0.45f);
 
             // Agile: flanqueador. Orbita rapido e ataca pelas laterais; procura o jogador por mais tempo.
             case RatSize.Agile:
                 return new RatSizeProfile(
-                    speed: 1.30f, health: 0.70f, scale: new Vector3(0.22f, 0.90f, 1.28f), winded: false,
-                    archetype: RatArchetype.Flanker, retreatScale: 0.90f,
+                    speed: 1.35f, health: 0.80f, scale: new Vector3(0.22f, 0.90f, 1.28f), winded: false,
+                    archetype: RatArchetype.Flanker, retreatScale: 0.85f,
                     circle: 1f, circleRadius: 5.5f, chargeFrom: 0f, chargeSpeed: 1f, searchScale: 1.40f);
 
             // Normal: linha de base. Vai reto, recua so com vida baixa.
             case RatSize.Normal:
                 return new RatSizeProfile(
-                    speed: 1.00f, health: 1.00f, scale: new Vector3(1.00f, 1.00f, 1.00f), winded: false,
-                    archetype: RatArchetype.Standard, retreatScale: 1f,
+                    speed: 1.05f, health: 1.10f, scale: new Vector3(1.00f, 1.00f, 1.00f), winded: false,
+                    archetype: RatArchetype.Standard, retreatScale: 0.95f,
                     circle: 0.15f, circleRadius: 5f, chargeFrom: 0f, chargeSpeed: 1f, searchScale: 1f);
 
             // Strong: brigao. Nao recua nunca e investe quando o jogador se afasta.
             case RatSize.Strong:
                 return new RatSizeProfile(
-                    speed: 0.80f, health: 1.60f, scale: new Vector3(1.30f, 1.30f, 1.00f), winded: false,
+                    speed: 0.82f, health: 1.75f, scale: new Vector3(1.30f, 1.30f, 1.00f), winded: false,
                     archetype: RatArchetype.Brawler, retreatScale: 0f,
-                    circle: 0f, circleRadius: 0f, chargeFrom: 9f, chargeSpeed: 1.50f, searchScale: 1.20f);
+                    circle: 0f, circleRadius: 0f, chargeFrom: 9f, chargeSpeed: 1.55f, searchScale: 1.20f);
 
             // Big: brutamontes. Investe de longe, nao recua e para pra respirar (getsWinded).
             case RatSize.Big:
                 return new RatSizeProfile(
-                    speed: 0.55f, health: 2.50f, scale: new Vector3(2.50f, 2.00f, 1.40f), winded: true,
+                    speed: 0.58f, health: 2.75f, scale: new Vector3(2.50f, 2.00f, 1.40f), winded: true,
                     archetype: RatArchetype.Bruiser, retreatScale: 0f,
-                    circle: 0f, circleRadius: 0f, chargeFrom: 7f, chargeSpeed: 1.40f, searchScale: 0.90f);
+                    circle: 0f, circleRadius: 0f, chargeFrom: 7f, chargeSpeed: 1.45f, searchScale: 0.90f);
 
             default:
                 return new RatSizeProfile(

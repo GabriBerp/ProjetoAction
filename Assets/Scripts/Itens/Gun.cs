@@ -10,16 +10,16 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
     [SerializeField] private Transform muzzle; // filho da arma, na ponta do cano (eixo Z pra frente)
 
     [Header("Munição")]
-    [SerializeField] private int clipSize = 12;
-    [SerializeField] private int currentAmmo = 12;
-    [SerializeField] private int reserveAmmo = 36;
+    [SerializeField] private int clipSize = 10;
+    [SerializeField] private int currentAmmo = 10;
+    [SerializeField] private int reserveAmmo = 30;
 
     [Header("Som")]
     [Tooltip("Raio em que a IA escuta o disparo sem precisar ver o tiro.")]
     [SerializeField] private float gunshotNoiseRadius = 25f;
 
     [Header("Tempo")]
-    [SerializeField] private float fireRate = 0.15f;  // segundos entre tiros
+    [SerializeField] private float fireRate = 0.18f;  // segundos entre tiros
     [SerializeField] private float reloadTime = 1.5f;
 
     [Header("Pool")]

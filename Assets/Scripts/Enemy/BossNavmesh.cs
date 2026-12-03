@@ -17,6 +17,10 @@ public class BossNavmesh : MonoBehaviour, ILockable
     [SerializeField] private BossCallAllies callAllies;    // Ataque 2
     [SerializeField] private BossMissileAttack missile;    // Ataque 3
 
+    [Header("Vida do chefão")]
+    [Tooltip("Vida base do chefão. Ajustada em código no Start para cobrir o valor do Inspector.")]
+    [SerializeField] private int bossBaseHealth = 280;
+
     [SerializeField] private float turnSpeed = 240f;
 
     [Header("Alcance")]
@@ -27,21 +31,21 @@ public class BossNavmesh : MonoBehaviour, ILockable
 
     [Header("Ritmo")]
     [SerializeField] private float idleTime = 1f;
-    [SerializeField] private float phase2IdleTime = 0.5f;
+    [SerializeField] private float phase2IdleTime = 0.4f;
     [SerializeField] private float extraWaitTime = 1f;
 
     [Header("Decisao (ordem: esperar, chamar aliados, alcance)")]
-    [SerializeField, Range(0f, 1f)] private float extraWaitChance = 0.1f;
+    [SerializeField, Range(0f, 1f)] private float extraWaitChance = 0.08f;
     [SerializeField, Range(0f, 1f)] private float callAlliesChance = 0.5f;
     [Tooltip("Chance de pular em vez de atacar quando o jogador esta em alcance curto ou longo.")]
     [SerializeField, Range(0f, 1f)] private float jumpChance = 0.25f;
 
     [Header("Fase 2")]
-    [SerializeField, Range(0f, 1f)] private float phase2HealthFraction = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float phase2HealthFraction = 0.4f;
     [Tooltip("Chance de repetir o Ataque 3 assim que ele termina, sem Idle.")]
-    [SerializeField, Range(0f, 1f)] private float missileChainChance = 0.25f;
+    [SerializeField, Range(0f, 1f)] private float missileChainChance = 0.35f;
     [Tooltip("Maximo de repeticoes seguidas (alem do disparo original).")]
-    [SerializeField] private int missileChainMax = 5;
+    [SerializeField] private int missileChainMax = 7;
 
     private BossAttack[] attacks;
     private BossAttack current;
@@ -88,6 +92,10 @@ public class BossNavmesh : MonoBehaviour, ILockable
         if (missile == null) missile = GetComponent<BossMissileAttack>();
 
         attacks = new BossAttack[] { tailSwipe, callAllies, missile };
+
+        // Impõe a vida do chefão com valor de código (override do Inspector).
+        if (health != null && bossBaseHealth > 0)
+            health.SetMaxHealth(bossBaseHealth);
     }
 
     private void OnEnable()

@@ -9,8 +9,8 @@ public class BossMissileAttack : BossAttack
     [SerializeField] private Transform muzzle;
     [Tooltip("Quem leva dano da explosao (jogador, e o que mais voce quiser que quebre).")]
     [SerializeField] private LayerMask damageMask;
-    [SerializeField] private int damage = 30;
-    [SerializeField] private float phase2DamageMultiplier = 1.5f;
+    [SerializeField] private int damage = 35;
+    [SerializeField] private float phase2DamageMultiplier = 1.7f;
     [SerializeField] private float missileSpeed = 16f;
     [SerializeField] private float blastRadius = 3.5f;
     [Tooltip("Altura da mira acima dos pes do alvo.")]

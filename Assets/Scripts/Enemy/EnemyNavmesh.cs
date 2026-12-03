@@ -21,7 +21,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
     [SerializeField] private bool applySizeScale = true;
     [Tooltip("No editor, a escala acompanha o valor de 'size' sem precisar dar Play.")]
     [SerializeField] private bool previewScaleInEditor = true;
-    [SerializeField] private int baseHealth = 100;
+    [SerializeField] private int baseHealth = 130;
     [SerializeField] private float baseSpeed = 3f;
     [SerializeField] private float turnSpeed = 360f;
     [SerializeField] private bool autoSetupOnStart = true;

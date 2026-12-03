@@ -10,6 +10,9 @@ public class CuboPuzzleManager : MonoBehaviour
 
     public event Action PuzzleCompleted;
 
+    // Save/load: avisa quem depende do enigma (ex: lava) quando ele volta ja resolvido.
+    public event Action SolvedRestored;
+
     private void OnEnable()
     {
         foreach (var grabber in grabbers)
@@ -26,6 +29,15 @@ public class CuboPuzzleManager : MonoBehaviour
             if (grabber != null)
                 grabber.StateChanged -= CheckPuzzle;
         }
+    }
+
+    // Save/load: volta ao estado salvo sem disparar o evento de conclusão de novo.
+    public void RestoreSolved(bool solved)
+    {
+        IsSolved = solved;
+
+        if (solved)
+            SolvedRestored?.Invoke();
     }
 
     private void CheckPuzzle()

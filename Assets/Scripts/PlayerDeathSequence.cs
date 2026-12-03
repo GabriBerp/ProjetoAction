@@ -167,6 +167,16 @@ public class PlayerDeathSequence : MonoBehaviour
 
         // 3) Respawn (ainda no preto).
         if (blackHold > 0f) yield return new WaitForSeconds(blackHold);
+
+        // Com um save gravado, morrer volta o JOGO INTEIRO ao último registro: a cena é
+        // recarregada e o snapshot reaplicado (inimigos, itens, enigmas e portas).
+        if (SaveSystem.HasSave)
+        {
+            SaveLoader.Load(0, false);
+            sequence = null;
+            yield break;
+        }
+
         Respawn();
         RestoreDeathCamera();
         yield return null;

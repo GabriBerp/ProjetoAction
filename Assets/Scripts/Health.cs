@@ -16,7 +16,7 @@ public class Health : MonoBehaviour, IDamageable, IHealth
     public enum DeathAction { Nothing, Deactivate, Destroy }
 
     [Header("Vida")]
-    [SerializeField] private int maxHealth = 100;
+    [SerializeField] private int maxHealth = 120;
     [SerializeField] private bool invulnerable = false;
 
     [Header("Stun ao levar dano (0 = sem stun)")]
@@ -145,6 +145,22 @@ public class Health : MonoBehaviour, IDamageable, IHealth
         SetLocked(false);
         foreach (var b in disableOnDeath) if (b != null) b.enabled = true;
         if (defense != null) defense.ResetState();
+        HealthChanged?.Invoke(health, maxHealth);
+    }
+
+    // Save/load: repõe a vida exata sem passar pelo fluxo de dano nem acordar o stun.
+    public void RestoreCurrent(int value)
+    {
+        if (stunRoutine != null) { StopCoroutine(stunRoutine); stunRoutine = null; }
+
+        dead = false;
+        stunned = false;
+        health = Mathf.Clamp(value, 1, maxHealth);
+
+        SetLocked(false);
+        foreach (var b in disableOnDeath) if (b != null) b.enabled = true;
+        if (defense != null) defense.ResetState();
+
         HealthChanged?.Invoke(health, maxHealth);
     }
 

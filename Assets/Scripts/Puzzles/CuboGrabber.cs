@@ -16,6 +16,18 @@ public class CuboGrabber : MonoBehaviour
 
     public bool IsFilled => heldItem != null;
 
+    public Transform HoldPoint => holdPoint;
+
+    // Save/load: reencaixa um cubo que já estava neste suporte.
+    public void RestoreDock(Pickable pickable)
+    {
+        if (pickable == null || heldItem == pickable) return;
+
+        heldItem = pickable;
+        pickable.Dock(this, holdPoint);
+        StateChanged?.Invoke();
+    }
+
     public event Action StateChanged;
 
     private void OnCollisionEnter(Collision collision)

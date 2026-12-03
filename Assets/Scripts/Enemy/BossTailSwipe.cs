@@ -4,8 +4,8 @@ using UnityEngine;
 public class BossTailSwipe : BossAttack
 {
     [SerializeField] private BossTailHitbox hitbox;
-    [SerializeField] private int damage = 25;
-    [SerializeField] private float phase2DamageMultiplier = 1.5f;
+    [SerializeField] private int damage = 30;
+    [SerializeField] private float phase2DamageMultiplier = 1.6f;
     [Tooltip("Velocidade horizontal do empurrao. Distancia aproximada = velocidade / knockbackDamping do jogador.")]
     [SerializeField] private float knockbackSpeed = 14f;
     [SerializeField] private float knockbackUp = 4f;

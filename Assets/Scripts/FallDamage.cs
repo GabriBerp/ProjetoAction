@@ -13,13 +13,13 @@ public class FallDamage : MonoBehaviour
 {
     [Header("Queda")]
     [Tooltip("Altura de queda que ainda nao machuca (metros).")]
-    [SerializeField] private float safeHeight = 4f;
+    [SerializeField] private float safeHeight = 4.5f;
 
     [Tooltip("Dano por metro caindo acima da altura segura.")]
-    [SerializeField] private float damagePerMeter = 7f;
+    [SerializeField] private float damagePerMeter = 6f;
 
     [Tooltip("Teto de dano de uma queda so.")]
-    [SerializeField] private int maxDamage = 100;
+    [SerializeField] private int maxDamage = 80;
 
     [Header("Deteccao de chao")]
     [Tooltip("O que conta como chao para encerrar a queda.")]

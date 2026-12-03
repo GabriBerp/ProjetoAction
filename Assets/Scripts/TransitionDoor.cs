@@ -24,6 +24,12 @@ public class TransitionDoor : MonoBehaviour
 
     public static bool Busy => busy;
 
+    public string DoorId => doorId;
+
+    // Depois de carregar um save a cena recomeça; se a troca estava em andamento a flag
+    // estática ficaria travada e nenhuma porta funcionaria mais.
+    public static void ClearBusy() => busy = false;
+
     // Sem domain reload o static sobreviveria entre sessoes de Play.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -104,6 +110,10 @@ public class TransitionDoor : MonoBehaviour
         yield return KeepLocked(motor, Wait(holdTime));
 
         Teleport(motor, rb, target.arrivalPoint);
+
+        // Primeira passagem por Geladeira/Fogão/Ventilação/Chefão: o jogo inteiro é gravado
+        // com o jogador exatamente no ArrivalPoint da porta de destino.
+        SaveSystem.TryAutoSave(target.doorId, target.arrivalPoint.position);
 
         yield return KeepLocked(motor, fader.FadeTo(0f, fadeInTime));
 

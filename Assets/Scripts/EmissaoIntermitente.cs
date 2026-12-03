@@ -7,10 +7,13 @@ public class EmissaoIntermitente : MonoBehaviour
     [SerializeField] private float tempoEmitindo = 3f;  // X
     [SerializeField] private float tempoParado = 2f;    // Y
 
+    private Coroutine ciclo;
+    private bool desligado;
+
     private void Start()
     {
         if (particulas == null) particulas = GetComponent<ParticleSystem>();
-        StartCoroutine(Ciclo());
+        if (!desligado) ciclo = StartCoroutine(Ciclo());
     }
 
     private IEnumerator Ciclo()
@@ -25,5 +28,26 @@ public class EmissaoIntermitente : MonoBehaviour
             particulas.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             yield return new WaitForSeconds(tempoParado);
         }
+    }
+
+    // Desliga de vez: encerra o ciclo, apaga as particulas existentes e desabilita
+    // a emissao, para que nenhum Play() posterior volte a spawnar lava.
+    public void PararDefinitivamente()
+    {
+        desligado = true;
+
+        if (ciclo != null)
+        {
+            StopCoroutine(ciclo);
+            ciclo = null;
+        }
+
+        if (particulas == null) particulas = GetComponent<ParticleSystem>();
+        if (particulas == null) return;
+
+        var emission = particulas.emission;
+        emission.enabled = false;
+
+        particulas.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 }

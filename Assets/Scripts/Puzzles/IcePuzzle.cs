@@ -13,6 +13,16 @@ public class IcePuzzle : MonoBehaviour
     private int remaining;
     private bool completed;
 
+    public int Remaining => remaining;
+    public bool Completed => completed;
+
+    // Save/load: cristais destruídos voltam desativados, então a contagem é reposta aqui.
+    public void RestoreRemaining(int value)
+    {
+        remaining = Mathf.Max(0, value);
+        completed = remaining <= 0;
+    }
+
     private void Awake()
     {
         remaining = crystals.Length;

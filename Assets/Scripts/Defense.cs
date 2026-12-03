@@ -11,23 +11,23 @@ public class Defense : MonoBehaviour
     [SerializeField] private Transform facing;
 
     [Header("Cargas")]
-    [SerializeField] private int maxCharges = 3;
+    [SerializeField] private int maxCharges = 4;
     [Tooltip("Tempo sem bloquear (e sem gastar carga) antes da recarga comecar.")]
-    [SerializeField] private float rechargeDelay = 1f;
+    [SerializeField] private float rechargeDelay = 0.8f;
     [Tooltip("Segundos por carga recuperada.")]
-    [SerializeField] private float rechargeTime = 2f;
+    [SerializeField] private float rechargeTime = 1.6f;
 
     [Header("Bloqueio")]
     [Tooltip("Cone frontal que protege. 360 = qualquer direcao.")]
     [SerializeField] private float blockAngle = 140f;
     [Tooltip("Espera apos soltar o bloqueio. Impede parry por spam de clique.")]
-    [SerializeField] private float blockCooldown = 0.35f;
+    [SerializeField] private float blockCooldown = 0.3f;
 
     [Header("Parry e quebra de defesa")]
     [Tooltip("Bloqueio iniciado ate X segundos antes do impacto = Perfect Parry.")]
     [SerializeField] private float perfectParryWindow = 0.2f;
-    [SerializeField] private float perfectParryStun = 2f;
-    [SerializeField] private float guardBreakStun = 2f;
+    [SerializeField] private float perfectParryStun = 2.2f;
+    [SerializeField] private float guardBreakStun = 1.8f;
 
     private int charges;
     private bool isBlocking;

@@ -15,7 +15,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
     public static event Action<SwingWeapon, Health, float> SwingStarted;
 
     [Header("Dano")]
-    [SerializeField] private int damage = 15;
+    [SerializeField] private int damage = 18;
     [SerializeField] private bool hitMultiple = false;
     [Tooltip("Usado quando o dono nao tem IAttackFilter (ex: Player). Inimigos usam o targetMask do EnemyAttack.")]
     [SerializeField] private LayerMask hitMask = ~0;
@@ -34,7 +34,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
 
     [Header("Durabilidade")]
     [Tooltip("Cargas totais. Ao chegar em 0 a arma quebra.")]
-    [SerializeField] private int maxDurability = 12;
+    [SerializeField] private int maxDurability = 15;
     [Tooltip("Durabilidade perdida a cada golpe (X).")]
     [SerializeField] private int durabilityPerSwing = 1;
     [Tooltip("Durabilidade perdida quando a arma arremessada acerta um inimigo (Y).")]

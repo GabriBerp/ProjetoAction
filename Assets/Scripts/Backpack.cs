@@ -36,6 +36,32 @@ public class Backpack : MonoBehaviour
         return true;
     }
 
+    /// <summary>Cópia dos itens da base para o topo (a ordem em que foram guardados).</summary>
+    public List<IPickable> StoredOrder()
+    {
+        var list = new List<IPickable>(items);   // a pilha enumera do topo para a base
+        list.Reverse();
+        return list;
+    }
+
+    /// <summary>Save: devolve à bolsa itens que já existem no mundo, na ordem da pilha.</summary>
+    public void RestoreStored(IEnumerable<IPickable> bottomToTop)
+    {
+        if (bottomToTop == null) return;
+
+        foreach (var item in bottomToTop)
+        {
+            var component = item as Component;
+            if (component == null) continue;
+
+            item.Drop(Vector3.zero);
+            component.gameObject.SetActive(false);
+            items.Push(item);
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>Tira o último item guardado, reativa o objeto e devolve ele.</summary>
     public bool TryRetrieve(out IPickable item)
     {

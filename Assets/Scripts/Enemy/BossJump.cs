@@ -19,7 +19,7 @@ public class BossJump : MonoBehaviour
     [SerializeField] private float flightTimePerMeter = 0.05f;
 
     [Header("Pisada")]
-    [SerializeField] private int stompDamage = 45;
+    [SerializeField] private int stompDamage = 50;
     [SerializeField] private float stompRadius = 2.5f;
 
     private readonly Collider[] buffer = new Collider[8];

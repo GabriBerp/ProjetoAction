@@ -14,7 +14,7 @@ public class Pickable : MonoBehaviour, IPickable
 
     [Header("Arremesso")]
     [Tooltip("Dano (Z) causado quando o item arremessado acerta um alvo. Nunca negativo.")]
-    [SerializeField] private int throwDamage = 5;
+    [SerializeField] private int throwDamage = 7;
 
     private Rigidbody rb;
     private Collider[] colliders;

@@ -10,9 +10,9 @@ public class BossCallAllies : BossAttack
     [Tooltip("Tamanhos sorteados para cada aliado. Vazio = Normal.")]
     [SerializeField] private RatSize[] allowedSizes;
     [SerializeField] private int allyCount = 3;
-    [SerializeField] private int allyCountPhase2 = 5;
+    [SerializeField] private int allyCountPhase2 = 6;
     [Tooltip("O chefao so escolhe este ataque se houver menos aliados vivos que isso.")]
-    [SerializeField] private int maxAliveAllies = 6;
+    [SerializeField] private int maxAliveAllies = 8;
     [SerializeField] private float spawnRadius = 3.5f;
     [Tooltip("Raio do barulho emitido na posicao do jogador apos o chamado, pra os aliados irem la. " +
              "Tambem alerta outros ratos dentro do raio. 0 = sem alerta.")]

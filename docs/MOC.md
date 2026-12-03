@@ -5,7 +5,7 @@
 ## Estado atual (snapshot)
 
 - **Engine:** Unity 6000.6.4f1
-- **Cena principal:** `Assets/Scenes/SampleScene.unity` (`InputSystem_Actions.inputactions`)
+- **Cenas:** `Assets/Scenes/MainMenu.unity` (esconderijo/menu diegético, primeira do build) → `Assets/Scenes/SampleScene.unity` (partida, `InputSystem_Actions.inputactions`)
 - **Domínio:** ação/aventura em terceira pessoa com rato — movimento, interação pela **boca** (1 item), **sacola LIFO** (tensão cômica), itens utilizáveis e inimigos com patrulha/ataque.
 - **Conexão com o Editor:** **Code Mode** (ferramenta única + conector `unity` sobre o Pipeline CLI), **verificado em 2026-11-17** — editor PID 14040, porta **7801**, `ready`, 196 comandos no catálogo. Detalhes: [[architecture/Unity-CodeMode-Connection]]. MCP: substituído por [[architecture/Decisions/ADR-0005-codemode-em-vez-de-mcp]].
 - **Foco de design registrado:** feedback prioritariamente world-space/cena/câmera, interface **100% diegética** ([[architecture/Decisions/ADR-0006-interface-diegetica|ADR-0006]]), placeholders simples e sinalização 3D de dano/estado (jogador e inimigos). Ver [[notes/Feedback-GameFeel]] e ADRs.
@@ -25,7 +25,6 @@
 - [[notes/Cozinha-Biomas]] — plano de design da cozinha: interiores de armários/balcões, pontes de rato e biomas (tropical, infernal, congelado, úmido).
 - [[notes/Cozinha-Armarios-Balcoes]] — plano focado (2026-11-20) só em **armários e balcões**: medições atuais, receitas ProBuilder de gaveta/porta/nicho, distribuição nas 18+5 peças, ocupação rata e biomas nos móveis.
 - [[notes/Ventilacao-Labirinto]] — plano (2026-11-27) da área final **Ventilação**: alavancas, portas de metal, sequência de enigmas, teleportes por camada e entrada liberada pelos enigmas da Geladeira e do Fogão.
-- [[notes/Singleplayer-Multiplayer-LAN]] — plano (2026-11-28) dos modos **singleplayer** e **multiplayer LAN** (hospedar/entrar, PVP, enigmas sincronizados) com **interface 100% diegética**.
 
 ### Arquitetura, contratos e integração
 - [[architecture/Overview]] — estrutura, fluxos e princípios.
@@ -39,7 +38,8 @@
 - [[architecture/Decisions/ADR-0002-interacao-boca-um-item]] — boca, um item por vez.
 - [[architecture/Decisions/ADR-0003-feedback-world-space]] — feedback world-space/câmera, HUD mínimo.
 - [[architecture/Decisions/ADR-0004-contratos-evolucao-compativel]] — evolução não-destrutiva de contratos.
-- [[architecture/Decisions/ADR-0006-interface-diegetica]] — toda interface nasce no mundo: sem HUD, cursor ou botão de tela.
+- [[architecture/Decisions/ADR-0006-interface-diegetica]] — toda interface nasce no mundo: sem HUD, sem botão de tela; no esconderijo o mouse acende a borda branca do objeto.
+- [[architecture/Decisions/ADR-0007-save-do-jogo-inteiro]] — save do jogo inteiro: snapshot de mundo/itens/enigmas, auto-save nas portas-chave, morte volta o último save e caderno de registro na mesa da cozinha.
 - [[notes/Playtest-Log]] — registro datado de testes e achados.
 - [[notes/Glossary]] — termos canônicos do domínio.
 - [[ops/Second-Brain-Guide]] — como usar e manter este Second Brain.
@@ -66,7 +66,6 @@ flowchart TD
       A2[[architecture/Contract-Map]]
       A3[[architecture/Unity-CodeMode-Connection]]
       A4[[architecture/Decisions/README]]
-      A5[[notes/Singleplayer-Multiplayer-LAN]]
       A6[[architecture/Decisions/ADR-0006-interface-diegetica]]
     end
 
@@ -81,7 +80,7 @@ flowchart TD
       G[[ops/Second-Brain-Guide]]
     end
 
-    MOC --> P1 & P2 & P3 & W1 & W2 & A1 & A2 & A3 & A4 & A5 & A6 & L1 & L2 & G
+    MOC --> P1 & P2 & P3 & W1 & W2 & A1 & A2 & A3 & A4 & A6 & L1 & L2 & G
     A4 --> D1 & D2 & D3 & D4
     A4 --> D6
 

@@ -187,6 +187,25 @@ public class PlayerHand : MonoBehaviour
         HeldChanged?.Invoke(pickable);
     }
 
+    // Save/load: põe de volta na mão o item que estava na boca quando o jogo foi salvo.
+    public void RestoreHeld(IPickable item)
+    {
+        if (item == null)
+        {
+            ClearHeld();
+            return;
+        }
+
+        if (holdPoint == null)
+        {
+            Debug.LogWarning($"{name}: sem holdPoint, não é possível restaurar o item da mão.", this);
+            return;
+        }
+
+        item.PickUp(holdPoint);
+        SetHeld(item);
+    }
+
     private void ClearHeld()
     {
         if (heldWeapon != null) { heldWeapon.Broke -= OnHeldWeaponBroke; heldWeapon = null; }

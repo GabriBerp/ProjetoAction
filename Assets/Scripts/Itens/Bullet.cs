@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class Bullet : MonoBehaviour
 {
-    [SerializeField] private int damage = 10;
+    [SerializeField] private int damage = 12;
     [SerializeField] private float speed = 40f;
     [SerializeField] private float lifetime = 3f;
     [Tooltip("Raio do barulho do impacto. A IA escuta mesmo sem ver o tiro.")]
