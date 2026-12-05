@@ -208,10 +208,18 @@ public class DialogueDirector : MonoBehaviour
         if (keyboard == null) return;
 
         // X: completa a fala na hora (pula a máquina de escrever).
-        if (keyboard[Key.X].wasPressedThisFrame && typing) FinishTyping();
+        if (keyboard[Key.X].wasPressedThisFrame && typing)
+        {
+            FeedbackBus.Raise(FeedbackCue.DialogueAdvance, transform.position);
+            FinishTyping();
+        }
 
         // Z: avança quando a fala terminou de aparecer.
-        if (keyboard[Key.Z].wasPressedThisFrame && !typing) Advance();
+        if (keyboard[Key.Z].wasPressedThisFrame && !typing)
+        {
+            FeedbackBus.Raise(FeedbackCue.DialogueAdvance, transform.position);
+            Advance();
+        }
     }
 
     private void FinishTyping()

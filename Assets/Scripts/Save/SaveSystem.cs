@@ -27,9 +27,11 @@ public static class SaveSystem
 
     private static readonly List<SaveSlotData> slots = new List<SaveSlotData>();
     private static readonly Dictionary<string, GameObject> index = new Dictionary<string, GameObject>();
+    private static readonly Dictionary<Transform, string> sceneIds = new Dictionary<Transform, string>();
     private static readonly List<string> tracked = new List<string>();
     private static readonly HashSet<string> autoSavedDoors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static bool loaded;
+    private static string sessionSavePath;
 
     public static event Action Changed;
 
@@ -60,9 +62,11 @@ public static class SaveSystem
     {
         slots.Clear();
         index.Clear();
+        sceneIds.Clear();
         tracked.Clear();
         autoSavedDoors.Clear();
         loaded = false;
+        sessionSavePath = null;
         Changed = null;
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
@@ -72,13 +76,30 @@ public static class SaveSystem
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        InstallVentilationPatrol(SceneManager.GetActiveScene());
         RebuildIndex();
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        InstallVentilationPatrol(scene);
         RebuildIndex();
         TransitionDoor.ClearBusy();
+    }
+
+    // Cria a patrulha antes de indexar os inimigos para captura e restauração de vida.
+    private static void InstallVentilationPatrol(Scene scene)
+    {
+        if (scene.name != "SampleScene") return;
+        const string rootName = "Patrulha das ventilações";
+        foreach (var root in scene.GetRootGameObjects())
+            if (root.name == rootName) return;
+
+        var prefab = Resources.Load<GameObject>("VentilationPatrol");
+        if (prefab == null) return;
+        var patrol = UnityEngine.Object.Instantiate(prefab);
+        if (patrol.scene != scene) SceneManager.MoveGameObjectToScene(patrol, scene);
+        patrol.name = rootName;
     }
 
     // ---------------------------------------------------------------- gravação automática
@@ -90,6 +111,7 @@ public static class SaveSystem
 
         string key = Normalize(doorId);
         if (!AutoSaveDoors.Contains(key)) return false;
+        if (key == "chefao" && !CutsceneTriggers.BossIntroCompleted) return false;
 
         // "Primeira vez" por caminhada: um save por porta, até carregar outro save.
         if (!autoSavedDoors.Add(key)) return false;
@@ -99,6 +121,7 @@ public static class SaveSystem
         try
         {
             Push(Capture(true, DoorLabel(key)));
+            FeedbackBus.Raise(FeedbackCue.SaveSucceeded, arrivalPoint);
             Debug.Log($"Save automático: porta '{doorId}' em {arrivalPoint}.");
             return true;
         }
@@ -106,6 +129,7 @@ public static class SaveSystem
         {
             // Nunca deixar uma falha de save matar a transição (o jogador ficaria preso).
             autoSavedDoors.Remove(key);
+            FeedbackBus.Raise(FeedbackCue.SaveFailed, arrivalPoint);
             Debug.LogError($"SaveSystem: falha no save automático ({e.Message}).");
             return false;
         }
@@ -119,11 +143,13 @@ public static class SaveSystem
         {
             var data = Capture(false, string.IsNullOrEmpty(label) ? "Mesa da cozinha" : label);
             Push(data);
+            FeedbackBus.Raise(FeedbackCue.SaveSucceeded, data.player.position);
             Debug.Log($"Save manual: {data.label}.");
             return data;
         }
         catch (Exception e)
         {
+            FeedbackBus.Raise(FeedbackCue.SaveFailed, Vector3.zero);
             Debug.LogError($"SaveSystem: falha no save manual ({e.Message}).");
             return null;
         }
@@ -133,11 +159,14 @@ public static class SaveSystem
     {
         if (data == null) return;
 
-        slots.Insert(0, data);
-        while (slots.Count > MaxSlots)
-            slots.RemoveAt(slots.Count - 1);
+        var next = new List<SaveSlotData>(slots);
+        next.Insert(0, data);
+        if (next.Count > MaxSlots)
+            next.RemoveRange(MaxSlots, next.Count - MaxSlots);
 
-        Write();
+        Write(next);
+        slots.Clear();
+        slots.AddRange(next);
         Changed?.Invoke();
     }
 
@@ -156,6 +185,7 @@ public static class SaveSystem
         };
 
         data.visitedDoors.AddRange(autoSavedDoors);
+        data.cutsceneMilestones = CutsceneTriggers.CaptureMilestones();
 
         var look = UnityEngine.Object.FindAnyObjectByType<PlayerLook>();
         Transform playerRoot = look != null ? look.transform : null;
@@ -169,18 +199,22 @@ public static class SaveSystem
             data.player.position = playerRoot.position;
             data.player.yaw = look.Yaw;
             data.player.health = health != null ? health.Current : 1;
+            data.player.hasSkin = RatSkinLibrary.SelectedIndex >= 0;
+            data.player.skinIndex = RatSkinLibrary.SelectedIndex;
 
             if (hand != null)
             {
                 var held = hand.Held as Component;
-                if (held != null) data.player.heldId = IdOf(held.transform);
+                if (held != null && sceneIds.TryGetValue(held.transform, out string heldId))
+                    data.player.heldId = heldId;
 
                 var bag = hand.Bag;
                 if (bag != null)
                     foreach (var item in bag.StoredOrder())
                     {
                         var c = item as Component;
-                        if (c != null) data.player.backpack.Add(IdOf(c.transform));
+                        if (c != null && sceneIds.TryGetValue(c.transform, out string itemId))
+                            data.player.backpack.Add(itemId);
                     }
             }
         }
@@ -197,7 +231,8 @@ public static class SaveSystem
             }
 
             Transform t = go.transform;
-            if (playerRoot != null && (t == playerRoot || t.IsChildOf(playerRoot)))
+            if (playerRoot != null && (t == playerRoot || t.IsChildOf(playerRoot))
+                && !go.TryGetComponent<Pickable>(out _))
                 continue;   // o que está no corpo do jogador vive no bloco dele
 
             if (go.TryGetComponent(out Health health))
@@ -221,7 +256,12 @@ public static class SaveSystem
                     position = t.position,
                     rotation = t.rotation,
                     active = go.activeSelf,
-                    holder = HolderOf(t)
+                    holder = HolderOf(t),
+                    hasAmmo = go.TryGetComponent(out Gun gun),
+                    ammo = gun != null ? gun.CurrentAmmo : 0,
+                    reserveAmmo = gun != null ? gun.ReserveAmmo : 0,
+                    hasDurability = go.TryGetComponent(out SwingWeapon weapon),
+                    durability = weapon != null ? weapon.Durability : 0
                 });
             }
 
@@ -296,6 +336,8 @@ public static class SaveSystem
             }
 
         ApplyPlayer(data.player);
+        CutsceneTriggers.RestoreMilestones(data.cutsceneMilestones);
+        if (!CutsceneTriggers.BossIntroCompleted) autoSavedDoors.Remove("chefao");
     }
 
     private static void ApplyHealth(HealthSave s)
@@ -363,6 +405,10 @@ public static class SaveSystem
         go.SetActive(true);
 
         var rb = go.GetComponent<Rigidbody>();
+        if (s.hasAmmo && go.TryGetComponent(out Gun gun))
+            gun.RestoreAmmo(s.ammo, s.reserveAmmo);
+        if (s.hasDurability && go.TryGetComponent(out SwingWeapon weapon))
+            weapon.RestoreDurability(s.durability);
         if (rb != null)
         {
             rb.isKinematic = false;
@@ -397,6 +443,7 @@ public static class SaveSystem
 
     private static void ApplyPlayer(PlayerSave s)
     {
+        if (s != null && s.hasSkin) RatSkinLibrary.Restore(s.skinIndex);
         if (s == null) return;
 
         var look = UnityEngine.Object.FindAnyObjectByType<PlayerLook>();
@@ -451,6 +498,7 @@ public static class SaveSystem
     private static void RebuildIndex()
     {
         index.Clear();
+        sceneIds.Clear();
         tracked.Clear();
 
         var all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
@@ -462,6 +510,7 @@ public static class SaveSystem
             if (index.ContainsKey(id)) continue;
 
             index[id] = t.gameObject;
+            sceneIds[t] = id;
             tracked.Add(id);
         }
     }
@@ -519,48 +568,65 @@ public static class SaveSystem
 
     // ---------------------------------------------------------------- disco
 
-    private static string SavePath =>
-        Path.Combine(Application.persistentDataPath, FolderName, FileName);
+    private static string SavePath
+    {
+        get
+        {
+            if (sessionSavePath != null) return sessionSavePath;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            string testDirectory = Environment.GetEnvironmentVariable("PROJETO_ACTION_TEST_SAVE_DIR");
+            if (!string.IsNullOrWhiteSpace(testDirectory))
+                return sessionSavePath = Path.Combine(Path.GetFullPath(testDirectory), FileName);
+#endif
+            return sessionSavePath = Path.Combine(Application.persistentDataPath, FolderName, FileName);
+        }
+    }
 
     private static void EnsureLoaded()
     {
         if (loaded) return;
         loaded = true;
+        if (!TryRead(SavePath))
+            TryRead(SavePath + ".bak");
+    }
 
+    private static bool TryRead(string path)
+    {
         try
         {
-            if (!File.Exists(SavePath)) return;
+            if (!File.Exists(path)) return false;
 
-            var file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(SavePath));
-            if (file == null || file.slots == null) return;
+            var file = JsonUtility.FromJson<SaveFile>(File.ReadAllText(path));
+            if (file == null || file.slots == null) return false;
 
             slots.Clear();
             foreach (var slot in file.slots)
                 if (slot != null) slots.Add(slot);
+            return true;
         }
         catch (Exception e)
         {
             Debug.LogWarning($"SaveSystem: não foi possível ler os saves ({e.Message}).");
+            return false;
         }
     }
 
-    private static void Write()
+    private static void Write(List<SaveSlotData> next)
     {
-        try
+        string path = SavePath;
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        string temp = path + ".tmp";
+        byte[] json = Encoding.UTF8.GetBytes(JsonUtility.ToJson(new SaveFile { slots = next }, true));
+        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            string path = SavePath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            stream.Write(json, 0, json.Length);
+            stream.Flush(true);
+        }
 
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonUtility.ToJson(new SaveFile { slots = slots }, true));
-
-            if (File.Exists(path)) File.Delete(path);
+        if (File.Exists(path))
+            File.Replace(temp, path, path + ".bak");
+        else
             File.Move(temp, path);
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"SaveSystem: falha ao gravar o save ({e.Message}).");
-        }
     }
 
     // ---------------------------------------------------------------- nomes

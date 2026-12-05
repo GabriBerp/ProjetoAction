@@ -8,6 +8,7 @@ public class IcePuzzle : MonoBehaviour
 
     // Evento estático opcional, para outros scripts escutarem por código
     public static event System.Action<int> PuzzleCompleted;
+    public event System.Action CompletionRestored;
     [SerializeField] private int puzzleId = 1;
 
     private int remaining;
@@ -21,6 +22,7 @@ public class IcePuzzle : MonoBehaviour
     {
         remaining = Mathf.Max(0, value);
         completed = remaining <= 0;
+        if (completed) CompletionRestored?.Invoke();
     }
 
     private void Awake()
@@ -37,6 +39,7 @@ public class IcePuzzle : MonoBehaviour
         if (remaining <= 0)
         {
             completed = true;
+            FeedbackBus.Raise(FeedbackCue.PuzzleCompleted, transform.position);
             onPuzzleCompleted?.Invoke();
             PuzzleCompleted?.Invoke(puzzleId);
         }

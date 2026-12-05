@@ -24,9 +24,12 @@ public class VentiLeverPuzzle : MonoBehaviour
 
     void ChangeDoors()
     {
-        foreach(DoorPuzzle d in doors)
+        FeedbackBus.Raise(FeedbackCue.ButtonPressed, transform.position);
+        foreach (DoorPuzzle door in doors)
         {
-            d.Change();
+            if (door == null) continue;
+            door.Change();
+            FeedbackPopups.Sound(door.IsOpened ? "VentOpen" : "VentClose", door.transform.position);
         }
     }
 
@@ -42,7 +45,8 @@ public class VentiLeverPuzzle : MonoBehaviour
 
         view = cam.transform;
 
-        bool looking = IsLookedAt(cam);
+        bool looking = !DialogueDirector.PlayerBusy && !SaveLoader.Loading
+            && !SavePanel.IsOpen && !TransitionDoor.Busy && IsLookedAt(cam);
         SetFocused(looking);
 
         if (looking && Keyboard.current != null && Keyboard.current[interactKey].wasPressedThisFrame)

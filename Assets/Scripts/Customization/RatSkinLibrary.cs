@@ -10,6 +10,15 @@ public static class RatSkinLibrary
 
     public static int SelectedIndex { get; private set; } = -1;
     public static Material SelectedMaterial { get; private set; }
+    private static Material[] catalog;
+
+    public static void SetCatalog(Material[] materials) => catalog = materials;
+
+    public static void Restore(int index)
+    {
+        if (catalog != null && index >= 0 && index < catalog.Length)
+            Select(index, catalog[index]);
+    }
 
     public static void Select(int index, Material material)
     {
@@ -36,6 +45,7 @@ public static class RatSkinLibrary
     {
         SelectedIndex = -1;
         SelectedMaterial = null;
+        catalog = null;
         Changed = null;
     }
 }

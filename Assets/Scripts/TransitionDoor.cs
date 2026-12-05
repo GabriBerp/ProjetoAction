@@ -116,6 +116,8 @@ public class TransitionDoor : MonoBehaviour
         var health = motor.GetComponent<Health>();
         var fader = ScreenFader.Instance;
 
+        bool vent = doorId.StartsWith("ventilacao", System.StringComparison.OrdinalIgnoreCase);
+        FeedbackPopups.Sound(vent ? "VentOpen" : "DoorOpen", motor.transform.position);
         bool wasInvulnerable = health != null && health.Invulnerable;
         if (health != null) health.Invulnerable = true;
 
@@ -123,9 +125,9 @@ public class TransitionDoor : MonoBehaviour
         yield return KeepLocked(motor, Wait(holdTime));
 
         Teleport(motor, rb, target.arrivalPoint);
+        FeedbackPopups.Sound(vent ? "VentClose" : "DoorClose", target.arrivalPoint.position);
 
-        // Primeira passagem por Geladeira/Fogão/Ventilação/Chefão: o jogo inteiro é gravado
-        // com o jogador exatamente no ArrivalPoint da porta de destino.
+        // O chefão só grava quando a introdução devolver o controle ao jogador.
         SaveSystem.TryAutoSave(target.doorId, target.arrivalPoint.position);
 
         yield return KeepLocked(motor, fader.FadeTo(0f, fadeInTime));

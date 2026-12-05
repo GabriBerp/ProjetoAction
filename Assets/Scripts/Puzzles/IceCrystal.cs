@@ -17,6 +17,7 @@ public class IceCrystal : MonoBehaviour
         if (collision.relativeVelocity.magnitude < minImpactSpeed) return;
 
         broken = true;
+        FeedbackPopups.Sound("IceBreak", transform.position);
 
         if (breakEffectPrefab != null)
             Instantiate(breakEffectPrefab, transform.position, Quaternion.identity);

@@ -18,32 +18,72 @@ public class CutsceneTriggers : MonoBehaviour
     private CuboPuzzleManager stove;
     private BossNavmesh boss;
     private Health bossHealth;
+    private bool bossDefeatQueued;
+    public static bool BossIntroCompleted => bossIntroPlayed;
     private Transform player;
+    private TransitionDoor arenaEntrance;
+
+    internal static bool WillStageBossDeath(Health health)
+    {
+        var triggers = FindAnyObjectByType<CutsceneTriggers>();
+        return triggers != null && triggers.isActiveAndEnabled && triggers.bossHealth == health
+            && !bossDefeatPlayed && !SaveLoader.Loading;
+    }
+
+    public static int CaptureMilestones() =>
+        (fridgePlayed ? 1 : 0) | (stovePlayed ? 2 : 0)
+        | (bossIntroPlayed ? 4 : 0) | (bossDefeatPlayed ? 8 : 0);
+
+    public static void RestoreMilestones(int milestones)
+    {
+        if (milestones < 0)
+        {
+            var triggers = FindAnyObjectByType<CutsceneTriggers>();
+            if (triggers == null) return;
+            fridgePlayed = triggers.icePuzzles.Length > 0
+                && System.Array.TrueForAll(triggers.icePuzzles, puzzle => puzzle == null || puzzle.Completed);
+            stovePlayed = triggers.stove != null && triggers.stove.IsSolved;
+            bossDefeatPlayed = triggers.bossHealth != null && triggers.bossHealth.IsDead;
+            bossIntroPlayed = bossDefeatPlayed;
+            return;
+        }
+
+        fridgePlayed = (milestones & 1) != 0;
+        stovePlayed = (milestones & 2) != 0;
+        bossIntroPlayed = (milestones & 4) != 0;
+        bossDefeatPlayed = (milestones & 8) != 0;
+        if (bossIntroPlayed && !bossDefeatPlayed)
+            CutsceneDirector.Ensure().RestoreArenaSeal();
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void RegisterSceneBootstrap()
+    {
+        fridgePlayed = stovePlayed = bossIntroPlayed = bossDefeatPlayed = false;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Bootstrap();
+    }
+
     private static void Bootstrap()
     {
+        if (FindAnyObjectByType<PlayerLook>() == null) return;
         if (FindAnyObjectByType<CutsceneTriggers>() != null) return;
         new GameObject("CutsceneTriggers").AddComponent<CutsceneTriggers>();
     }
 
     private void Awake()
     {
-        SceneManager.sceneLoaded += OnSceneLoaded;
         Resolve();
     }
 
-    private void OnDestroy() => SceneManager.sceneLoaded -= OnSceneLoaded;
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         // Recarregar o save não repete cenas já assistidas; entrar no jogo pelo menu repete.
-        if (SaveLoader.Loading) return;
+        if (!SaveLoader.Loading && mode == LoadSceneMode.Single)
+            fridgePlayed = stovePlayed = bossIntroPlayed = bossDefeatPlayed = false;
 
-        fridgePlayed = false;
-        stovePlayed = false;
-        bossIntroPlayed = false;
-        bossDefeatPlayed = false;
+        Bootstrap();
     }
 
     private void Resolve()
@@ -60,7 +100,11 @@ public class CutsceneTriggers : MonoBehaviour
         if (stove == null && managers.Length > 0) stove = managers[0];
 
         boss = FindAnyObjectByType<BossNavmesh>();
-        if (boss != null) bossHealth = boss.GetComponent<Health>();
+        if (boss != null)
+        {
+            bossHealth = boss.GetComponent<Health>();
+            arenaEntrance = CutsceneDirector.NearestDoor("chefao", boss.transform.position);
+        }
 
         var look = FindAnyObjectByType<PlayerLook>();
         if (look != null) player = look.transform;
@@ -82,34 +126,35 @@ public class CutsceneTriggers : MonoBehaviour
 
     private void Update()
     {
-        if (bossIntroPlayed || CutsceneDirector.IsPlaying) return;
-        if (boss == null || player == null) return;
+        if (bossIntroPlayed || SaveLoader.Loading || DialogueDirector.PlayerBusy || SavePanel.IsOpen) return;
+        if (bossHealth == null || bossHealth.IsDead) return;
+        if (boss == null || player == null || arenaEntrance == null) return;
 
         // A porta de entrada ainda está fazendo o próprio fade/teleporte.
         if (TransitionDoor.Busy) return;
 
-        Vector3 from = player.position;
-        Vector3 to = boss.transform.position;
-        from.y = 0f;
-        to.y = 0f;
+        Vector3 arrival = arenaEntrance.ArrivalPoint.position;
+        if ((player.position - arrival).sqrMagnitude > 64f) return;
+        if (Vector3.Dot(player.position - arenaEntrance.transform.position,
+                boss.transform.position - arenaEntrance.transform.position) <= 0f) return;
 
-        if (Vector3.Distance(from, to) > 24f) return;
-
-        bossIntroPlayed = true;
-        CutsceneDirector.Ensure().Play(CutsceneScripts.BossRoom());
+        CutsceneDirector.Ensure().Play(CutsceneScripts.BossRoom(), () =>
+        {
+            bossIntroPlayed = true;
+            SaveSystem.TryAutoSave("chefao", player.position);
+        });
     }
 
     private void OnIcePuzzleCompleted(int puzzleId)
     {
         if (fridgePlayed) return;
-        if (CutsceneDirector.IsPlaying) return;
         if (icePuzzles == null || icePuzzles.Length == 0) return;
 
         foreach (var puzzle in icePuzzles)
             if (puzzle != null && !puzzle.Completed) return;
 
         fridgePlayed = true;
-        CutsceneDirector.Ensure().Play(CutsceneScripts.Fridge());
+        StartCoroutine(PlayAfter(0f, CutsceneScripts.Fridge()));
     }
 
     private void OnStoveCompleted()
@@ -122,16 +167,28 @@ public class CutsceneTriggers : MonoBehaviour
 
     private void OnBossDied()
     {
-        if (bossDefeatPlayed) return;
+        if (bossDefeatPlayed || bossDefeatQueued || SaveLoader.Loading) return;
 
+        bossDefeatQueued = true;
+        StartCoroutine(PlayBossDefeat());
+    }
+
+    private IEnumerator PlayBossDefeat()
+    {
+        // Deixa todos os ouvintes do golpe final processarem a morte antes do primeiro plano.
+        yield return null;
+        while (DialogueDirector.PlayerBusy || SavePanel.IsOpen || SaveLoader.Loading || TransitionDoor.Busy)
+            yield return null;
         bossDefeatPlayed = true;
-        StartCoroutine(PlayAfter(1.4f, CutsceneScripts.BossDefeat()));
+        bossDefeatQueued = false;
+        CutsceneDirector.Ensure().Play(CutsceneScripts.BossDefeat());
     }
 
     private IEnumerator PlayAfter(float delay, Cutscene cutscene)
     {
-        yield return new WaitForSeconds(delay);
-        if (CutsceneDirector.IsPlaying) yield break;
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+        while (DialogueDirector.PlayerBusy || SavePanel.IsOpen || SaveLoader.Loading || TransitionDoor.Busy)
+            yield return null;
         CutsceneDirector.Ensure().Play(cutscene);
     }
 }

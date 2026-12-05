@@ -60,9 +60,11 @@ public class SaveLoader : MonoBehaviour
         try
         {
             SaveSystem.Apply(slot);
+            FeedbackBus.Raise(FeedbackCue.LoadSucceeded, Vector3.zero);
         }
         catch (System.Exception e)
         {
+            FeedbackBus.Raise(FeedbackCue.SaveFailed, Vector3.zero);
             // Sem isso uma exceção no meio deixaria a tela preta para sempre.
             Debug.LogError($"SaveLoader: falha ao aplicar o save ({e.Message}).");
         }

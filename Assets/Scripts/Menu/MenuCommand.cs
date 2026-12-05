@@ -7,5 +7,9 @@ public enum MenuCommand
     Exit,
     Back,
     Skin,
-    EnterGame
+    EnterGame,
+    Continue,
+    Accessibility,
+    AdjustOption,
+    SaveOptions
 }

@@ -45,6 +45,21 @@ public class NpcDialogue : MonoBehaviour
     public DialogueLine[] Lines => lines;
     public float InteractRange => interactRange;
 
+    public static NpcDialogue FindInteractionTarget(Transform player, Key key)
+    {
+        NpcDialogue closest = null;
+        float nearest = float.PositiveInfinity;
+        foreach (var npc in FindObjectsByType<NpcDialogue>())
+        {
+            if (!npc.isActiveAndEnabled || npc.interactKey != key) continue;
+            float distance = FlatDistance(player.position, npc.transform.position);
+            if (distance > npc.interactRange || distance >= nearest) continue;
+            nearest = distance;
+            closest = npc;
+        }
+        return closest;
+    }
+
     private void Awake()
     {
         if (showMarkers) BuildMarkers();
@@ -70,7 +85,10 @@ public class NpcDialogue : MonoBehaviour
     {
         if (player == null) return;
 
-        bool busy = DialogueDirector.PlayerBusy;
+        bool busy = DialogueDirector.PlayerBusy || SavePanel.IsOpen || SaveLoader.Loading
+            || TransitionDoor.Busy;
+        var health = player.GetComponent<Health>();
+        busy |= health != null && (health.IsDead || health.IsStunned);
         bool inRange = !busy && FlatDistance(player.position, transform.position) <= interactRange;
 
         if (promptRoot != null) promptRoot.SetActive(inRange && showMarkers);
@@ -79,7 +97,8 @@ public class NpcDialogue : MonoBehaviour
 
         if (!inRange || Keyboard.current == null) return;
 
-        if (Keyboard.current[interactKey].wasPressedThisFrame)
+        if (Keyboard.current[interactKey].wasPressedThisFrame
+            && FindInteractionTarget(player, interactKey) == this)
             DialogueDirector.Ensure().Begin(this);
     }
 

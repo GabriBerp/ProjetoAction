@@ -9,16 +9,22 @@ public class PuzzleGroupDeactivator : MonoBehaviour
 
     private void OnEnable()
     {
-        foreach (var p in puzzles) p.onPuzzleCompleted.AddListener(Check);
+        foreach (var p in puzzles)
+        {
+            p.onPuzzleCompleted.AddListener(Check);
+            p.CompletionRestored += Check;
+        }
+        Check();
     }
 
     private void OnDisable()
     {
-        foreach (var p in puzzles) p.onPuzzleCompleted.RemoveListener(Check);
+        foreach (var p in puzzles)
+        {
+            p.onPuzzleCompleted.RemoveListener(Check);
+            p.CompletionRestored -= Check;
+        }
     }
-
-    // Cobre o load: RestoreRemaining() marca o puzzle como completo sem disparar o evento.
-    private void Start() => Check();
 
     public void Check()
     {

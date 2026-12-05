@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Triggers: Jumped, Attack1, Attack2, Attack3, Death. Bool: Stunned.
+// Triggers: Jumped, Attack1, Attack2, Attack3, Died. Bool: Stunned.
 // Os triggers dos ataques vem do proprio BossAttack (evento Started), entao nao ha mapa de nomes aqui.
 public class BossAnimationDriver : MonoBehaviour
 {
@@ -9,7 +9,7 @@ public class BossAnimationDriver : MonoBehaviour
     [SerializeField] private Health health;
 
     private static readonly int Jumped  = Animator.StringToHash("Jumped");
-    private static readonly int Death   = Animator.StringToHash("Death");
+    private static readonly int Died    = Animator.StringToHash("Died");
     private static readonly int Stunned = Animator.StringToHash("Stunned");
 
     private BossAttack[] attacks;
@@ -45,7 +45,15 @@ public class BossAnimationDriver : MonoBehaviour
     private void OnDied()
     {
         // Health.Die zera o stun sem emitir StunChanged: sem isso o bool ficaria preso em true.
-        animator.SetBool(Stunned, false);
-        animator.SetTrigger(Death);
+        SetCinematicStun(false);
+        if (!CutsceneTriggers.WillStageBossDeath(health)) PlayDefeat();
+    }
+
+    internal void SetCinematicStun(bool value) => animator.SetBool(Stunned, value);
+
+    internal void PlayDefeat()
+    {
+        SetCinematicStun(false);
+        animator.SetTrigger(Died);
     }
 }

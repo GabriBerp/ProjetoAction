@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -158,6 +158,9 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             }
         }
     }
+
+    private NavMeshQueryFilter NavigationFilter =>
+        new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
 
     private float PatrolSpeed => baseSpeed * profile.speedMultiplier * (health?.SpeedMultiplier ?? 1f);
     private float ChaseSpeed => PatrolSpeed * chaseSpeedMultiplier;
@@ -406,7 +409,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             if (candidate == null) continue;
 
             var path = new NavMeshPath();
-            if (NavMesh.CalculatePath(transform.position, candidate.transform.position, NavMesh.AllAreas, path)
+            if (NavMesh.CalculatePath(transform.position, candidate.transform.position, NavigationFilter, path)
                 && path.status == NavMeshPathStatus.PathComplete)
             {
                 currentNode = candidate;
@@ -572,7 +575,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             float rad = orbitAngle * Mathf.Deg2Rad;
             Vector3 wanted = lastKnownPos + new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad)) * orbitRadius;
 
-            if (NavMesh.SamplePosition(wanted, out var orbitHit, 2.5f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(wanted, out var orbitHit, 2.5f, NavigationFilter))
             {
                 agent.isStopped = false;
                 agent.SetDestination(orbitHit.position);
@@ -595,7 +598,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
     // Vai ate o ultimo ponto conhecido e confere alguns pontos em volta antes de desistir.
     private bool StartSearch(Vector3 point, bool resetTimer)
     {
-        if (!NavMesh.SamplePosition(point, out var hit, 2.5f, NavMesh.AllAreas)) return false;
+        if (!NavMesh.SamplePosition(point, out var hit, 2.5f, NavigationFilter)) return false;
 
         searchPoint = hit.position;
         if (resetTimer) searchTimer = searchDuration * profile.searchScale;
@@ -656,7 +659,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             Vector2 offset = Random.insideUnitCircle.normalized * Random.Range(searchRadius * 0.4f, searchRadius);
             Vector3 wanted = searchPoint + new Vector3(offset.x, 0f, offset.y);
 
-            if (!NavMesh.SamplePosition(wanted, out var hit, 1.5f, NavMesh.AllAreas)) continue;
+            if (!NavMesh.SamplePosition(wanted, out var hit, 1.5f, NavigationFilter)) continue;
             if ((hit.position - searchPoint).sqrMagnitude < 0.5f) continue;
 
             point = hit.position;
@@ -742,9 +745,9 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             Vector3 dir = Quaternion.Euler(0f, angle, 0f) * away;
             Vector3 wanted = transform.position + dir * retreatDistance;
 
-            if (!NavMesh.SamplePosition(wanted, out var hit, 3f, NavMesh.AllAreas)) continue;
+            if (!NavMesh.SamplePosition(wanted, out var hit, 3f, NavigationFilter)) continue;
             if ((hit.position - target.position).sqrMagnitude <= current) continue;   // nao foge pra perto
-            if (!NavMesh.CalculatePath(transform.position, hit.position, NavMesh.AllAreas, path)) continue;
+            if (!NavMesh.CalculatePath(transform.position, hit.position, NavigationFilter, path)) continue;
             if (path.status != NavMeshPathStatus.PathComplete) continue;
 
             point = hit.position;
@@ -878,8 +881,8 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
             if (rbItem != null && rbItem.isKinematic) continue;   // preso/encaixado, nao esta "solto no chao"
 
             Vector3 p = pickable.transform.position;
-            if (!NavMesh.SamplePosition(p, out var dest, 1.5f, NavMesh.AllAreas)) continue;
-            if (!NavMesh.CalculatePath(transform.position, dest.position, NavMesh.AllAreas, path)) continue;
+            if (!NavMesh.SamplePosition(p, out var dest, 1.5f, NavigationFilter)) continue;
+            if (!NavMesh.CalculatePath(transform.position, dest.position, NavigationFilter, path)) continue;
             if (path.status != NavMeshPathStatus.PathComplete) continue;
 
             float d = (p - transform.position).sqrMagnitude;
@@ -982,7 +985,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
         if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh) return false;
         if (state == EnemyState.Resting || locked) return false;
 
-        if (!NavMesh.SamplePosition(worldTarget, out var landing, 0.9f, NavMesh.AllAreas)) return false;
+        if (!NavMesh.SamplePosition(worldTarget, out var landing, 0.9f, NavigationFilter)) return false;
 
         Vector3 flat = landing.position - transform.position;
         flat.y = 0f;
@@ -1046,7 +1049,8 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
 
         if (body != null) body.isKinematic = false;
 
-        agent.isStopped = state == EnemyState.Resting || state == EnemyState.Dead;
+        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            agent.isStopped = state == EnemyState.Resting || state == EnemyState.Dead;
 
         jumping = false;
         stuckTime = 0f;
@@ -1057,7 +1061,7 @@ public class EnemyNavmesh : MonoBehaviour, IRatSized, ILockable
 
     private void ResumeDestination()
     {
-        if (state == EnemyState.Dead || locked) return;
+        if (state == EnemyState.Dead || locked || !agent.isActiveAndEnabled || !agent.isOnNavMesh) return;
 
         switch (state)
         {

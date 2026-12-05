@@ -54,6 +54,7 @@ public class CuboPuzzleManager : MonoBehaviour
         IsSolved = true;
 
         Debug.Log("Enigma dos cubos concluído!");
+        FeedbackBus.Raise(FeedbackCue.PuzzleCompleted, transform.position);
 
         PuzzleCompleted?.Invoke();
     }

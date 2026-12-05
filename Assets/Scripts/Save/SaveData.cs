@@ -20,6 +20,7 @@ public class SaveSlotData
     public bool automatic;        // true = estação de passagem, false = mesa da cozinha
     public string label;          // "Geladeira", "Mesa da cozinha"...
     public string scene;
+    public int cutsceneMilestones = -1;
 
     public PlayerSave player = new PlayerSave();
     public List<HealthSave> healths = new List<HealthSave>();
@@ -35,6 +36,8 @@ public class SaveSlotData
 [Serializable]
 public class PlayerSave
 {
+    public bool hasSkin;
+    public int skinIndex;
     public Vector3 position;
     public float yaw;
     public int health;
@@ -56,6 +59,11 @@ public class HealthSave
 [Serializable]
 public class PickableSave
 {
+    public bool hasAmmo;
+    public int ammo;
+    public int reserveAmmo;
+    public bool hasDurability;
+    public int durability;
     public string id;
     public Vector3 position;
     public Quaternion rotation;

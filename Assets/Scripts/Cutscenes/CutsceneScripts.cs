@@ -30,11 +30,8 @@ public static class CutsceneScripts
     {
         var scene = new Cutscene("geladeira");
 
-        scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Rats });
         scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(0f, 2.0f, -4.4f), 9f, new Vector3(0f, 0.1f, 0.7f)));
-
-        scene.steps.Add(N("Assim que a última camada de gelo se quebra, as engrenagens começam a girar novamente."));
-        scene.steps.Add(N("Um barulho mecânico alto ecoa pelo ambiente, acompanhado de luzes que voltam a piscar."));
+        scene.steps.Add(new Machinery { fridge = true });
 
         scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Bystanders });
         scene.steps.Add(new Act { who = CutsceneActorKind.Miau1, action = ActorAction.Flee });
@@ -43,6 +40,7 @@ public static class CutsceneScripts
 
         scene.steps.Add(N("Alguns Miautriotas, assustados com o funcionamento repentino das máquinas, começam a fugir desesperadamente pelas passagens."));
         scene.steps.Add(N("Enquanto isso, os ratos normais que estavam escondidos começam a sair de seus esconderijos."));
+        scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Rats });
 
         scene.steps.Add(Cam(CutsceneActorKind.Rat1, new Vector3(0.8f, 1.5f, -2.4f), 7f, new Vector3(0.3f, 0f, -0.2f)));
         scene.steps.Add(N("No centro do ambiente, vários ratinhos formam um círculo ao redor do jogador, pulando e comemorando alegremente."));
@@ -52,14 +50,14 @@ public static class CutsceneScripts
         scene.steps.Add(new Act { who = CutsceneActorKind.Rat3, action = ActorAction.Hop });
 
         scene.steps.Add(S(CutsceneActorKind.Rat1, "RATO 1", "FUNCIONOU! FUNCIONOU!!"));
-        scene.steps.Add(S(CutsceneActorKind.Rat2, "RATO 2", "FINALMENTE! EU NÃO AGUENTAVA MAIS AQUELE FRIO EXTREMO!"));
+        scene.steps.Add(S(CutsceneActorKind.Rat2, "RATO 2", "FINALMENTE! EU NÃO AGUENTAVA MAIS AQUELE FRIO!"));
         scene.steps.Add(S(CutsceneActorKind.Rat3, "RATO 3", "VIVA! AS ENGRENAGENS VOLTARAM!"));
 
         scene.steps.Add(N("Os ratinhos continuam comemorando por alguns segundos, até que um deles toma a frente, aproximando-se do jogador. Ele parece particularmente animado."));
 
         scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Leader });
         scene.steps.Add(Cam(CutsceneActorKind.Leader, new Vector3(0f, 1.5f, -2.5f), 9f, new Vector3(0.25f, 0f, -0.35f)));
-        scene.steps.Add(new Act { who = CutsceneActorKind.Leader, action = ActorAction.FacePlayer });
+        scene.steps.Add(new Act { who = CutsceneActorKind.Leader, action = ActorAction.Approach });
 
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Ei! Você aí!"));
         scene.steps.Add(new Wait { seconds = 0.7f });
@@ -68,9 +66,9 @@ public static class CutsceneScripts
         scene.steps.Add(N("O rato olha rapidamente para as engrenagens, depois volta sua atenção ao jogador."));
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Mas olha... já que você resolveu essa bagunça toda, será que não poderia dar uma mãozinha com outro probleminha?"));
 
-        scene.steps.Add(N("Ele aponta para a passagem que leva em direção a saída."));
+        scene.steps.Add(N("Ele aponta para uma passagem que leva em direção ao fogão."));
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Acontece que uns Miautriotas foram mexer nos núcleos do fogão... e, bem... trocaram tudo de lugar!"));
-        scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Agora aquilo tá funcionando completamente maluco! Ta tão quente que ta com Lava dentro dele, acredita? LAVA!"));
+        scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Agora aquilo tá funcionando completamente maluco! Uma hora esquenta, outra congela, às vezes faz as duas coisas ao mesmo tempo!"));
 
         scene.steps.Add(N("Ele suspira."));
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Se continuar daquele jeito, daqui a pouco a gente vai ter uma cozinha inteira explodindo!"));
@@ -88,9 +86,9 @@ public static class CutsceneScripts
         scene.steps.Add(new CastClear());
         scene.steps.Add(new Move { target = MoveTarget.FridgeExit });
         scene.steps.Add(new FirstPerson());
-        scene.steps.Add(new Wait { seconds = 0.25f });
+        scene.steps.Add(new Wait { seconds = 0.75f });
         scene.steps.Add(Light(0.9f));
-        scene.steps.Add(N("O jogador agora está do lado de fora da geladeira, próximo à passagem que leva ao próximo ambiente."));
+        scene.steps.Add(new Title { title = "Objetivo atualizado", subtitle = "Investigue o problema no fogão.", seconds = 3.5f });
 
         return scene;
     }
@@ -104,25 +102,19 @@ public static class CutsceneScripts
         scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Bystanders });
         scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(0f, 2.0f, -4.4f), 9f, new Vector3(0f, 0.1f, 0.6f)));
 
-        scene.steps.Add(N("Assim que o último núcleo é colocado em seu devido lugar, o fogão começa a funcionar normalmente."));
-        scene.steps.Add(N("As chamas se estabilizam, as engrenagens voltam a girar e o ambiente finalmente deixa de parecer uma catástrofe culinária."));
-        scene.steps.Add(N("Alguns Miautriotas começam a fugir desesperadamente pelas passagens."));
+        scene.steps.Add(new Machinery());
 
         scene.steps.Add(new Act { who = CutsceneActorKind.Miau1, action = ActorAction.Flee });
         scene.steps.Add(new Act { who = CutsceneActorKind.Miau2, action = ActorAction.Flee });
         scene.steps.Add(new Prop { kind = PropKind.DropPaper });
-        scene.steps.Add(N("Durante a fuga, um deles acaba deixando cair um pequeno pedaço de papel, sem perceber."));
+        scene.steps.Add(new Wait { seconds = 1.2f });
 
         scene.steps.Add(Cam(CutsceneActorKind.Player, new Vector3(1.0f, 1.5f, -2.6f), 7f, new Vector3(0.4f, 0f, -0.2f)));
-        scene.steps.Add(N("O jogador se aproxima e pega o papel."));
         scene.steps.Add(new Prop { kind = PropKind.PickupPaper });
-        scene.steps.Add(N("A câmera permanece posicionada de maneira que não seja possível visualizar o conteúdo do documento."));
-        scene.steps.Add(N("O jogador fica alguns segundos analisando o que está escrito. Sua postura muda levemente, como se tivesse encontrado algo importante."));
         scene.steps.Add(new Wait { seconds = 1.4f });
 
         scene.steps.Add(new Prop { kind = PropKind.ThrowPaper });
-        scene.steps.Add(N("Após terminar de ler, ele amassa o papel e o joga diretamente na lava próxima."));
-        scene.steps.Add(N("Sem dizer uma palavra, o jogador se vira e sai correndo do ambiente do fogão."));
+        scene.steps.Add(new Prop { kind = PropKind.RunFromStove });
 
         // CENA 02 — UMA NOVA DESCOBERTA
         scene.steps.Add(Black(1.1f));
@@ -149,7 +141,7 @@ public static class CutsceneScripts
 
         scene.steps.Add(Cam(CutsceneActorKind.Player, new Vector3(-0.7f, 1.4f, -2.5f), 10f, new Vector3(-0.2f, 0f, -0.2f)));
         scene.steps.Add(S(CutsceneActorKind.Player, "VOCÊ", "Eu entendo, mas não podemos simplesmente continuar consertando tudo que eles destroem."));
-        scene.steps.Add(N("O jogador olha na direção de uma das entradas de ventilação."));
+        scene.steps.Add(new Act { who = CutsceneActorKind.Player, action = ActorAction.LookAtVent });
         scene.steps.Add(S(CutsceneActorKind.Player, "VOCÊ", "Eles estão espalhando caos por todo lugar. Se tem alguma coisa escondida lá dentro, eu vou descobrir o que é."));
         scene.steps.Add(new Wait { seconds = 0.6f });
         scene.steps.Add(S(CutsceneActorKind.Player, "VOCÊ", "E dessa vez, vou colocar um fim nisso."));
@@ -171,7 +163,13 @@ public static class CutsceneScripts
         scene.steps.Add(Light(0.9f));
 
         scene.steps.Add(N("A câmera retorna à mesma posição na mesa. Entretanto, agora não há mais nenhum rato por perto. O ambiente está silencioso e aparentemente todos voltaram às suas atividades."));
-        scene.steps.Add(N("O jogador permanece sozinho sobre a mesa, com a entrada das ventilações visível ao fundo."));
+        scene.steps.Add(Cam(CutsceneActorKind.Vent, new Vector3(2.5f, 1f, -1.5f), 3f));
+        scene.steps.Add(new Wait { seconds = 2.2f });
+        scene.steps.Add(Black(.65f));
+        scene.steps.Add(new FirstPerson());
+        scene.steps.Add(new Wait { seconds = .75f });
+        scene.steps.Add(Light(.65f));
+        scene.steps.Add(new Title { title = "Objetivo atualizado", subtitle = "Investigue as ventilações.", seconds = 3.5f });
 
         return scene;
     }
@@ -181,11 +179,12 @@ public static class CutsceneScripts
     public static Cutscene BossRoom()
     {
         var scene = new Cutscene("chefe");
+        scene.steps.Add(new BossAct { action = BossAction.FaceAway });
 
         scene.steps.Add(new BossAct { action = BossAction.Lock });
         scene.steps.Add(new StageAt { who = CutsceneActorKind.Gatt });
         scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Bystanders });
-        scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(0f, 1.9f, -3.8f), 8f, new Vector3(0f, 0.1f, 0.6f)));
+        scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(0f, .85f, 2.7f), 8f, new Vector3(0f, .1f, -.25f)));
 
         scene.steps.Add(N("O jogador atravessa a última passagem das ventilações e chega a uma enorme sala escondida."));
         scene.steps.Add(N("O ambiente parece ter sido improvisado como um esconderijo: há restos de comida, pequenos colchões, suprimentos e alguns Miautriotas espalhados pelo local."));
@@ -212,11 +211,11 @@ public static class CutsceneScripts
         scene.steps.Add(N("Os Miautriotas se posicionam ao redor de seu líder, tentando protegê-lo."));
 
         // CENA 02 — SEM SAÍDA
-        scene.steps.Add(N("Subitamente, um barulho mecânico pesado ecoa atrás do jogador."));
-        scene.steps.Add(N("A passagem por onde ele entrou começa a se fechar. Uma grande estrutura metálica desce, bloqueando completamente a saída."));
+        scene.steps.Add(Cam(CutsceneActorKind.Gate, new Vector3(-2f, .8f, -3.2f), 2.2f));
+        scene.steps.Add(new BossAct { action = BossAction.Seal });
+        scene.steps.Add(new Wait { seconds = .75f });
 
         scene.steps.Add(Cam(CutsceneActorKind.Player, new Vector3(0.9f, 1.4f, 2.4f), 6f, new Vector3(0.2f, 0f, -0.3f)));
-        scene.steps.Add(N("O jogador olha brevemente para trás. A passagem está completamente bloqueada."));
 
         scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(0f, 1.5f, -2.8f), 7f, new Vector3(0f, 0.05f, -0.5f)));
         scene.steps.Add(S(CutsceneActorKind.Gatt, "DONALD GATT", "HAHAHAHAHAHA!"));
@@ -234,7 +233,7 @@ public static class CutsceneScripts
         scene.steps.Add(S(CutsceneActorKind.Gatt, "DONALD GATT", "Se eu não posso sair daqui... ENTÃO VOCÊ TAMBÉM NÃO VAI!"));
 
         // CENA 03 — O CONFRONTO
-        scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(0.9f, 1.8f, -3.4f), 8f, new Vector3(0f, 0.2f, -0.6f), 56f));
+        scene.steps.Add(Cam(CutsceneActorKind.Encounter, new Vector3(2.5f, 1.05f, -.65f), 5f, new Vector3(.55f, .2f, 0f), 56f));
         scene.steps.Add(N("A câmera começa a se afastar lentamente de Donald, enquadrando o jogador e o antigo líder dos Miautriotas frente a frente."));
         scene.steps.Add(new Act { who = CutsceneActorKind.Miau1, action = ActorAction.StepAside });
         scene.steps.Add(new Act { who = CutsceneActorKind.Miau2, action = ActorAction.StepAside });
@@ -268,7 +267,7 @@ public static class CutsceneScripts
         scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(0f, 1.5f, -3.0f), 10f, new Vector3(0f, 0.1f, -0.4f)));
 
         scene.steps.Add(N("Após receber o último golpe, Donald Gatt cambaleia para trás. Sua postura arrogante finalmente desaparece."));
-        scene.steps.Add(N("Ele tenta se manter de pé, mas acaba caindo de joelhos no centro da arena."));
+        scene.steps.Add(new BossAct { action = BossAction.Kneel });
         scene.steps.Add(N("Os Miautriotas que antes gritavam palavras de apoio ficam em completo silêncio."));
 
         scene.steps.Add(S(CutsceneActorKind.Gatt, "DONALD GATT", "Não... Não, não, NÃO!"));
@@ -281,6 +280,7 @@ public static class CutsceneScripts
 
         scene.steps.Add(Cam(CutsceneActorKind.Miau1, new Vector3(0.8f, 1.5f, -2.6f), 6f, new Vector3(0.2f, 0f, -0.2f)));
         scene.steps.Add(N("Um dos Miautriotas, que estava próximo dele, dá um pequeno passo para trás."));
+        scene.steps.Add(new Act { who = CutsceneActorKind.Miau1, action = ActorAction.StepAside });
         scene.steps.Add(S(CutsceneActorKind.Miau1, "MIAUTRIOTA 1", "Senhor Gatt... acabou."));
 
         scene.steps.Add(Cam(CutsceneActorKind.Gatt, new Vector3(-0.6f, 1.4f, -2.6f), 8f, new Vector3(-0.2f, 0f, -0.3f)));
@@ -290,12 +290,15 @@ public static class CutsceneScripts
         scene.steps.Add(S(CutsceneActorKind.Gatt, "DONALD GATT", "Você... seu rato miserável..."));
         scene.steps.Add(N("Donald solta uma última risada, agora muito mais fraca."));
         scene.steps.Add(S(CutsceneActorKind.Gatt, "DONALD GATT", "HAHA... HAHAHA..."));
-        scene.steps.Add(N("Ele finalmente desaba no chão, derrotado."));
+        scene.steps.Add(new BossAct { action = BossAction.Collapse });
+        scene.steps.Add(new Wait { seconds = 4.2f });
+        scene.steps.Add(new BossAct { action = BossAction.Unseal });
 
         // CENA 02 — A LIBERTAÇÃO
         scene.steps.Add(N("Um silêncio toma conta da sala."));
         scene.steps.Add(N("Os Miautriotas olham uns para os outros, sem saber exatamente o que fazer. Alguns começam a abandonar o esconderijo, enquanto outros simplesmente ficam parados."));
         scene.steps.Add(N("Um deles se aproxima de Donald, olha para seu antigo líder caído e depois encara o jogador."));
+        scene.steps.Add(Cam(CutsceneActorKind.Miau2, new Vector3(.8f, 1.25f, -2.8f), 6f));
         scene.steps.Add(S(CutsceneActorKind.Miau2, "MIAUTRIOTA 2", "Então... acabou mesmo?"));
         scene.steps.Add(N("O jogador permanece em silêncio."));
         scene.steps.Add(N("O Miautriota olha para os demais."));
@@ -312,7 +315,7 @@ public static class CutsceneScripts
         scene.steps.Add(Black(1.2f));
         scene.steps.Add(new CastClear());
         scene.steps.Add(new Move { target = MoveTarget.Table });
-        scene.steps.Add(new CastSpawn { kind = CastSpawnKind.RatsAndLeader });
+        scene.steps.Add(new CastSpawn { kind = CastSpawnKind.Party });
         scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(0f, 2.0f, -4.0f), 12f, new Vector3(0f, 0.1f, 0.4f)));
         scene.steps.Add(Light(1.0f));
 
@@ -332,7 +335,7 @@ public static class CutsceneScripts
         scene.steps.Add(S(CutsceneActorKind.Rat3, "RATO 3", "ELE CONSEGUIU! O DONALD GATT FOI DERROTADO!"));
 
         scene.steps.Add(Cam(CutsceneActorKind.Leader, new Vector3(0f, 1.6f, -2.6f), 10f, new Vector3(0.25f, 0f, -0.4f)));
-        scene.steps.Add(N("O rato líder que havia agradecido pela primeira vez ao jogador se aproxima."));
+        scene.steps.Add(new Act { who = CutsceneActorKind.Leader, action = ActorAction.Approach });
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "HAHAHAHA! Eu sabia que você conseguiria!"));
         scene.steps.Add(N("Ele olha ao redor, observando os outros ratos comemorando."));
         scene.steps.Add(S(CutsceneActorKind.Leader, "RATO LÍDER", "Olha só pra isso! A geladeira voltou ao normal, o fogão tá funcionando e aqueles malucos não vão mais ficar infernizando a nossa vida!"));
@@ -343,16 +346,14 @@ public static class CutsceneScripts
         scene.steps.Add(N("Os ratos começam a pular e festejar."));
 
         // CENA 04 — O FIM (OU QUASE ISSO)
+        scene.steps.Add(new Celebration());
         scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(0f, 2.4f, -4.2f), 10f, new Vector3(0f, 3.4f, -2.0f), 58f));
-        scene.steps.Add(N("A câmera começa a subir lentamente, mostrando toda a mesa tomada pela comemoração."));
-        scene.steps.Add(N("A música cresce, acompanhada pelos gritos e festejos dos ratos."));
-        scene.steps.Add(N("Por alguns segundos, tudo parece estar finalmente em paz."));
+        scene.steps.Add(new Wait { seconds = 6f });
 
-        scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(1.1f, 1.7f, 2.6f), 8f, new Vector3(0.1f, 0.3f, 0.4f), 46f));
-        scene.steps.Add(N("Então, a câmera para brevemente em uma pequena entrada de ventilação ao fundo."));
-        scene.steps.Add(N("Um barulho quase imperceptível pode ser ouvido vindo de dentro dela."));
+        scene.steps.Add(Cam(CutsceneActorKind.Vent, new Vector3(2.5f, 1f, -1.5f), 4f, new Vector3(.1f, .15f, .2f), 46f));
+        scene.steps.Add(new Wait { seconds = 1.2f });
         scene.steps.Add(new Prop { kind = PropKind.DropObject });
-        scene.steps.Add(N("Um pequeno objeto cai da abertura."));
+        scene.steps.Add(new Wait { seconds = 1.5f });
         scene.steps.Add(N("Um dos ratos olha na direção do barulho, mas logo volta a comemorar."));
 
         scene.steps.Add(Cam(CutsceneActorKind.Center, new Vector3(0f, 2.4f, -4.4f), 7f, new Vector3(0f, 0.4f, -0.6f)));
@@ -360,7 +361,7 @@ public static class CutsceneScripts
 
         scene.steps.Add(Black(1.2f));
         scene.steps.Add(new CastClear());
-        scene.steps.Add(new Card { text = "FIM!", seconds = 3.5f });
+        scene.steps.Add(new Card { text = "Uma cozinha. Uma revolução. Um rato que só queria terminar seu trabalho.\n\nObrigado por jogar!", seconds = 7f });
         scene.steps.Add(new Credits());
 
         return scene;

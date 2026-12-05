@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 
 // Mostra o item da mÃ£o: barra 3D de durabilidade para armas corpo a corpo,
@@ -26,6 +26,7 @@ public class ItemUI : MonoBehaviour
 
     private void Start()
     {
+        ((RectTransform)transform).anchoredPosition = Vector2.zero;
         hand = FindAnyObjectByType<PlayerHand>();
 
         DioramaUI.Clear(transform);
@@ -47,6 +48,7 @@ public class ItemUI : MonoBehaviour
         itemName = DioramaUI.Label(content, "Nome", new Vector3(232f, -146f, 0f), new Vector2(220f, 34f),
             ammoFontSize, TextAlignmentOptions.Right);
 
+        ammo.color = itemName.color = new Color(1f,.88f,.64f);
         if (hand != null) hand.HeldChanged += OnHeldChanged;
         OnHeldChanged(hand != null ? hand.Held : null);
     }
@@ -58,8 +60,8 @@ public class ItemUI : MonoBehaviour
 
     private void BuildBar()
     {
-        var background = DioramaUI.Solid(new Color(0.07f, 0.07f, 0.09f));
-        var fillMaterial = DioramaUI.Solid(new Color(0.93f, 0.92f, 0.86f));
+        var background = DioramaUI.Solid(new Color(.20f, .12f, .08f));
+        var fillMaterial = DioramaUI.Solid(new Color(1f, .70f, .27f));
 
         barRoot = new GameObject("Barra");
         barRoot.layer = gameObject.layer;
@@ -84,9 +86,12 @@ public class ItemUI : MonoBehaviour
         barRoot.SetActive(weapon != null);
         ammo.gameObject.SetActive(gun != null);
 
-        bool other = item != null && weapon == null && gun == null;
-        itemName.gameObject.SetActive(other);
-        if (other) itemName.text = component.gameObject.name;
+        itemName.gameObject.SetActive(item != null);
+        if (component != null)
+        {
+            itemName.text = component.gameObject.name.Replace("(Clone)", "").Trim();
+            itemName.rectTransform.anchoredPosition3D = weapon != null ? ammoPosition : new Vector3(ammoPosition.x, ammoPosition.y - 32f, ammoPosition.z);
+        }
 
         UpdateValues();
     }

@@ -196,6 +196,7 @@ public class BossNavmesh : MonoBehaviour, ILockable
         }
 
         state = BossState.Jumping;
+        FeedbackBus.Raise(FeedbackCue.BossJump, transform.position);
     }
 
     private void StartAttack(BossAttack attack)
@@ -209,6 +210,8 @@ public class BossNavmesh : MonoBehaviour, ILockable
         chainCount = 0;
         current = attack;
         state = BossState.Attacking;
+        if (attack == tailSwipe) FeedbackBus.Raise(FeedbackCue.BossTail, transform.position);
+        if (attack == missile) FeedbackBus.Raise(FeedbackCue.BossMissile, transform.position);
         attack.Begin(Target, phase2);
     }
 
@@ -224,6 +227,7 @@ public class BossNavmesh : MonoBehaviour, ILockable
         if (chain)
         {
             chainCount++;
+            FeedbackBus.Raise(FeedbackCue.BossMissile, transform.position);
             missile.Begin(Target, phase2);
             return;
         }
@@ -243,6 +247,7 @@ public class BossNavmesh : MonoBehaviour, ILockable
         if ((float)health.Current / health.Max > phase2HealthFraction) return;
 
         phase2 = true;
+        FeedbackBus.Raise(FeedbackCue.BossPhaseTwo, transform.position);
         if (state == BossState.Idle) idleTimer = Mathf.Min(idleTimer, phase2IdleTime);
         PhaseTwoStarted?.Invoke();
     }

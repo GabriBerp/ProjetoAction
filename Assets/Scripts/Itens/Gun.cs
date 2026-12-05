@@ -35,6 +35,13 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
     // Útil pra UI
     public int CurrentAmmo => currentAmmo;
     public int ReserveAmmo => reserveAmmo;
+
+    public void RestoreAmmo(int ammo, int reserve)
+    {
+        currentAmmo = Mathf.Clamp(ammo, 0, clipSize);
+        reserveAmmo = Mathf.Max(0, reserve);
+        NotifyAmmo();
+    }
     public int ClipSize => clipSize;
     public bool IsUsable => currentAmmo > 0 || reserveAmmo > 0;
 
@@ -75,10 +82,16 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
     {
         if (isReloading) return;
         if (Time.time < nextFireTime) return;
-        if (currentAmmo <= 0) return; // sem bala na arma (precisa recarregar)
+        if (currentAmmo <= 0)
+        {
+            nextFireTime = Time.time + fireRate;
+            FeedbackBus.Raise(FeedbackCue.Empty, transform.position);
+            return;
+        }
 
         nextFireTime = Time.time + fireRate;
         currentAmmo--;
+        FeedbackPopups.Sound("Shot", transform.position);
 
         NotifyAmmo();
 
@@ -94,7 +107,11 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
     {
         if (isReloading) return;
         if (currentAmmo >= clipSize) return; // já está cheia
-        if (reserveAmmo <= 0) return;        // sem cartucho, não tem o que recarregar
+        if (reserveAmmo <= 0)
+        {
+            FeedbackBus.Raise(FeedbackCue.Empty, transform.position);
+            return;
+        }
 
         StartCoroutine(ReloadRoutine());
     }
@@ -103,6 +120,7 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
     {
         isReloading = true;
         reloadStartedAt = Time.time;
+        FeedbackBus.Raise(FeedbackCue.Reload, transform.position);
         yield return new WaitForSeconds(reloadTime);
 
         int needed = clipSize - currentAmmo;
@@ -113,6 +131,7 @@ public class Gun : MonoBehaviour, IUsable, IReloadable, IOwnedItem, IAmmoSource
 
         isReloading = false;
         NotifyAmmo();
+        FeedbackBus.Raise(FeedbackCue.ReloadComplete, transform.position);
     }
 
     private void NotifyAmmo() => AmmoChanged?.Invoke();

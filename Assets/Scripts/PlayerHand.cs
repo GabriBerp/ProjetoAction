@@ -46,11 +46,21 @@ public class PlayerHand : MonoBehaviour
     private void Update()
     {
         var kb = Keyboard.current;
+        var mouse = Mouse.current;
         bool stunned = health != null && health.IsStunned;
+        if (kb == null || mouse == null || DialogueDirector.PlayerBusy || SavePanel.IsOpen
+            || SaveLoader.Loading || TransitionDoor.Busy || (health != null && health.IsDead))
+        {
+            LookTarget = null;
+            if (defense != null) defense.StopBlock();
+            return;
+        }
 
         LookTarget = heldItem == null ? FindPickable() : null;
 
-        if (kb[Key.E].wasPressedThisFrame && heldItem == null)
+        var look = GetComponentInParent<PlayerLook>();
+        if (!stunned && kb[Key.E].wasPressedThisFrame && heldItem == null
+            && (look == null || NpcDialogue.FindInteractionTarget(look.transform, Key.E) == null))
             TryPickUp();
 
         if (kb[Key.Q].wasPressedThisFrame && heldItem != null)
@@ -59,7 +69,7 @@ public class PlayerHand : MonoBehaviour
         if (kb[Key.F].wasPressedThisFrame)
             ToggleBackpack();
 
-        if (Mouse.current.leftButton.wasPressedThisFrame && heldUsable != null && !stunned)
+        if (mouse.leftButton.wasPressedThisFrame && heldUsable != null && !stunned)
             UseHeld();
 
         UpdateBlock(stunned);
@@ -122,6 +132,7 @@ public class PlayerHand : MonoBehaviour
 
         pickable.PickUp(holdPoint);
         SetHeld(pickable);
+        FeedbackBus.Raise(FeedbackCue.Pickup, transform.position);
     }
 
     private void ToggleBackpack()
@@ -132,7 +143,12 @@ public class PlayerHand : MonoBehaviour
         {
             // Com item na mÃ£o: guarda (sÃ³ se a bolsa tiver espaÃ§o)
             if (backpack.TryStore(heldItem))
+            {
                 ClearHeld();
+                FeedbackBus.Raise(FeedbackCue.Store, transform.position);
+            }
+            else if (backpack.IsFull)
+                FeedbackBus.Raise(FeedbackCue.BagFull, transform.position);
         }
         else
         {
@@ -141,7 +157,10 @@ public class PlayerHand : MonoBehaviour
             {
                 item.PickUp(holdPoint);
                 SetHeld(item);
+                FeedbackBus.Raise(FeedbackCue.Retrieve, transform.position);
             }
+            else
+                FeedbackBus.Raise(FeedbackCue.BagEmpty, transform.position);
         }
     }
 
@@ -170,6 +189,7 @@ public class PlayerHand : MonoBehaviour
 
         ClearHeld();
         ItemTossed?.Invoke();
+        FeedbackPopups.Sound("Throw", transform.position);
     }
 
     private void SetHeld(IPickable pickable)

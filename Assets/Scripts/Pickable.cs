@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 public class Pickable : MonoBehaviour, IPickable
@@ -31,6 +31,14 @@ public class Pickable : MonoBehaviour, IPickable
     // Tamanho "do item" (mundo) guardado na primeira pega: evita encolher a cada troca de dono.
     private Vector3 ownScale = Vector3.one;
     private bool ownScaleKnown;
+
+    private float nextImpact;
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (IsHeld || Time.time < nextImpact || collision.relativeVelocity.sqrMagnitude < 1f) return;
+        nextImpact = Time.time + .15f;
+        FeedbackPopups.Sound("Impact", transform.position);
+    }
 
     private void Awake()
     {

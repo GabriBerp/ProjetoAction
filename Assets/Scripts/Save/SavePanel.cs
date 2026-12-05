@@ -30,6 +30,8 @@ public class SavePanel : MonoBehaviour
     private PlayerLook look;
     private PlayerHand hand;
     private CharacterMotor motor;
+    private CursorLockMode previousCursorLock;
+    private bool previousCursorVisible;
 
     public static bool IsOpen => instance != null && instance.root != null && instance.root.activeSelf;
 
@@ -173,7 +175,10 @@ public class SavePanel : MonoBehaviour
         Refresh();
 
         root.SetActive(true);
+        FeedbackBus.Raise(FeedbackCue.PanelOpen, Vector3.zero);
 
+        previousCursorLock = Cursor.lockState;
+        previousCursorVisible = Cursor.visible;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -185,9 +190,10 @@ public class SavePanel : MonoBehaviour
     private void Close()
     {
         if (root != null) root.SetActive(false);
+        FeedbackBus.Raise(FeedbackCue.PanelClose, Vector3.zero);
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        Cursor.lockState = previousCursorLock;
+        Cursor.visible = previousCursorVisible;
 
         if (look != null) look.enabled = true;
         if (hand != null) hand.enabled = true;
@@ -245,10 +251,16 @@ public class SavePanel : MonoBehaviour
 
             if (hover && mouse.leftButton.wasPressedThisFrame)
             {
-                Close();
-                SaveLoader.Load(i);
+                LoadSlot(i);
                 return;
             }
         }
+    }
+
+    private void LoadSlot(int index)
+    {
+        if (!IsOpen || SaveSystem.SlotAt(index) == null) return;
+        Close();
+        SaveLoader.Load(index);
     }
 }

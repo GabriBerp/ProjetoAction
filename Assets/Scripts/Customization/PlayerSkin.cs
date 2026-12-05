@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // Veste o jogador com a skin escolhida na SALA_CUSTOMIZAÇÃO.
 // Cobre os dois ratos do jogador: o corpo (3a pessoa/morte) e o nariz em primeira pessoa.
@@ -9,6 +10,15 @@ public class PlayerSkin : MonoBehaviour
     private readonly List<SkinnedMeshRenderer> targets = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void RegisterSceneBootstrap()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Bootstrap();
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Bootstrap();
+
     private static void Bootstrap()
     {
         var look = FindAnyObjectByType<PlayerLook>();

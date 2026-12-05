@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -60,6 +60,9 @@ public class CharacterMotor : MonoBehaviour
 
     private void Update()
     {
+        input ??= GetComponent<IMoveInput>();
+        if (input == null) return;
+
         if (Locked)
         {
             localDir = Vector3.zero;
@@ -82,7 +85,7 @@ public class CharacterMotor : MonoBehaviour
     // Correr faz barulho: e assim que um rato que nao esta vendo o jogador sabe que ele passou.
     private void EmitFootsteps()
     {
-        bool running = input.Run && !Locked && IsGrounded && localDir.sqrMagnitude > 0.01f;
+        bool running = !Locked && IsGrounded && localDir.sqrMagnitude > 0.01f;
 
         if (!running)
         {
@@ -93,8 +96,9 @@ public class CharacterMotor : MonoBehaviour
         stepTimer -= Time.deltaTime;
         if (stepTimer > 0f) return;
 
-        stepTimer = runStepInterval;
-        Noise.Emit(transform.position, runNoiseRadius);
+        stepTimer = runStepInterval * (input.Run ? 0.48f : 0.88f);
+        FeedbackPopups.Sound("Step", transform.position);
+        if (input.Run) Noise.Emit(transform.position, runNoiseRadius);
     }
 
     void FixedUpdate()
@@ -138,15 +142,17 @@ public class CharacterMotor : MonoBehaviour
                     airJumpsLeft = maxAirJumps;       // sair da Ã¡gua nÃ£o gasta o pulo duplo
                     Jumped?.Invoke();                 // remova se isso toca som/animaÃ§Ã£o de pulo
                 }
-                if (coyoteTimer > 0f)
+                else if (coyoteTimer > 0f)
                 {
                     yVel = jumpForce;
+                    FeedbackPopups.Sound("Jump", transform.position);
                     coyoteTimer = 0f;   // impede um segundo pulo "de chÃ£o" durante a subida
                     Jumped?.Invoke();
                 }
                 else if (airJumpsLeft > 0)
                 {
                     yVel = airJumpForce;
+                    FeedbackPopups.Sound("Jump", transform.position);
                     airJumpsLeft--;
                     AirJumped?.Invoke();
                 }
@@ -170,6 +176,7 @@ public class CharacterMotor : MonoBehaviour
         // SÃ³ dispara se estava no ar (onGround == 0 antes de incrementar)
         if (onGround == 0 && lastFallSpeed > 0f)
         {
+            if (lastFallSpeed > 1f) FeedbackPopups.Sound("Land", transform.position);
             Landed?.Invoke(lastFallSpeed);
             lastFallSpeed = 0f;
         }

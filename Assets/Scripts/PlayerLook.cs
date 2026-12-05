@@ -32,7 +32,8 @@ public class PlayerLook : MonoBehaviour
     {
         // if (!GameManager.GameStarted) return;
 
-        Vector2 delta = Mouse.current.delta.ReadValue() * sensitivity;
+        if (Mouse.current == null || cameraRoot == null) return;
+        Vector2 delta = Mouse.current.delta.ReadValue() * (sensitivity * AccessibilityOptions.Sensitivity);
 
         yaw += delta.x;
         pitch = Mathf.Clamp(pitch - delta.y, minPitch, maxPitch);

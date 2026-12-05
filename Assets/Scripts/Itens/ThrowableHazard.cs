@@ -54,6 +54,7 @@ public static class HazardVisuals
     }
     public static void Burst(Vector3 center, float radius)
     {
+        FeedbackPopups.Sound("Blast", center);
         Particles(center, radius, 1.3f, true);
         foreach (var camera in Object.FindObjectsByType<CameraEffects>(FindObjectsSortMode.None))
             camera.Blast(center, radius * 3f);
@@ -75,6 +76,7 @@ public static class HazardVisuals
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         var shape = ps.shape;
         shape.shapeType = burst ? ParticleSystemShapeType.Sphere : ParticleSystemShapeType.Circle;
+        if (!burst) shape.rotation = new Vector3(-90f, 0f, 0f);
         shape.radius = burst ? 0.1f : radius;
         var emission = ps.emission;
         emission.rateOverTime = burst ? 0 : 35;

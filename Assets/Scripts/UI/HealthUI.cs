@@ -25,12 +25,13 @@ public class HealthUI : MonoBehaviour
 
     private void Start()
     {
+        ((RectTransform)transform).anchoredPosition = Vector2.zero;
         var hand = FindAnyObjectByType<PlayerHand>();
         if (hand != null) health = hand.GetComponent<Health>();
         if (health == null) health = FindAnyObjectByType<Health>();
 
-        white = DioramaUI.Solid(new Color(0.96f, 0.95f, 0.9f));
-        black = DioramaUI.Solid(new Color(0.05f, 0.05f, 0.06f));
+        white = DioramaUI.Solid(new Color(1f, .79f, .42f));
+        black = DioramaUI.Solid(new Color(.30f, .22f, .19f));
 
         DioramaUI.Clear(transform);
         Build(health != null ? health.Max : 120);
@@ -53,6 +54,11 @@ public class HealthUI : MonoBehaviour
         DioramaUI.Clear(transform);
         rats.Clear();
 
+        int across = Mathf.Min(count, Mathf.Max(1, columns));
+        int rows = Mathf.CeilToInt(count / (float)across);
+        Vector3 center = origin + new Vector3((across-1)*spacing*.5f, -(rows-1)*rowSpacing*.5f, ratSize);
+        DioramaUI.Part(transform, PrimitiveType.Cube, "Madeira", center,
+            new Vector3((across-1)*spacing+ratSize*2.3f, (rows-1)*rowSpacing+ratSize*1.65f, 2f), DioramaUI.Solid(new Color(.17f,.10f,.07f)));
         for (int i = 0; i < count; i++)
         {
             int column = i % Mathf.Max(1, columns);

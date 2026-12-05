@@ -58,6 +58,11 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
 
     public int Durability => durability;
     public int MaxDurability => maxDurability;
+
+    public void RestoreDurability(int value)
+    {
+        durability = Mathf.Clamp(value, 0, maxDurability);
+    }
     public bool Broken => broken;
 
     // Disparado quando o golpe e aceito (cooldown/stun/bloqueio ja passaram). O visual da arma escuta.
@@ -102,6 +107,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
         StartCoroutine(SwingRoutine(owner));
 
         // Gasta X agora, mas so quebra no fim do golpe: o ataque que gastou a ultima carga acontece.
+        FeedbackPopups.Sound("Swing", transform.position);
         if (Spend(durabilityPerSwing) && isActiveAndEnabled) StartCoroutine(BreakAfter(swingEndTime));
     }
 
@@ -196,6 +202,7 @@ public class SwingWeapon : MonoBehaviour, IUsable, ISwingWeapon, IOwnedItem
         if (broken) return;
         broken = true;
 
+        FeedbackBus.Raise(FeedbackCue.WeaponBroken, transform.position);
         Broke?.Invoke(this);
 
         if (isActiveAndEnabled && Application.isPlaying) StartCoroutine(BreakRoutine());

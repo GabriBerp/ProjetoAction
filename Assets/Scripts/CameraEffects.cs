@@ -73,7 +73,8 @@ public class CameraEffects : MonoBehaviour
         impactOffset += impactVel * dt;
 
         // PosiÃ§Ã£o absoluta: sempre repouso + efeitos
-        transform.localPosition = restPos + bobOffset + new Vector3(0f, impactOffset, 0f) + Random.insideUnitSphere * shake;
+        Vector3 motionOffset = bobOffset + new Vector3(0f, impactOffset, 0f) + Random.insideUnitSphere * shake;
+        transform.localPosition = restPos + motionOffset * AccessibilityOptions.Motion;
         shake = Mathf.MoveTowards(shake, 0f, dt * 0.4f);
         
         // Debug.Log($"rest:{restPos.y:F3}  impact:{impactOffset:F3}  local:{transform.localPosition.y:F3}  parent:{transform.parent.position.y:F3}");

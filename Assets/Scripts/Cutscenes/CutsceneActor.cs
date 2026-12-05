@@ -1,9 +1,8 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Personagem de cutscene montado em runtime com primitivas: a cena não tem ratos e
-// Miautriotas "de verdade" em todo lugar, então o elenco é placeholder barato e
-// descartável (mesma linha dos placeholders do projeto).
+// Instância temporária do mesmo modelo de rato usado pelo jogador.
 public class CutsceneActor : MonoBehaviour
 {
     public CutsceneActorKind Kind;
@@ -34,40 +33,28 @@ public class CutsceneActor : MonoBehaviour
         actor.visual = new GameObject("Visual").transform;
         actor.visual.SetParent(root.transform, false);
 
-        var material = MakeMaterial(color);
-        float h = height;
-
-        if (!miautriota)
+        var model = Resources.Load<GameObject>("CutsceneRat");
+        if (model == null)
         {
-            // Rato: corpo alongado, cabeça, orelhas, focinho e rabo.
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0f, 0.30f * h, 0f),
-                new Vector3(0.60f * h, 0.48f * h, 1.00f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0f, 0.52f * h, 0.40f * h),
-                new Vector3(0.42f * h, 0.40f * h, 0.44f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(-0.13f * h, 0.68f * h, 0.34f * h),
-                new Vector3(0.20f * h, 0.22f * h, 0.10f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0.13f * h, 0.68f * h, 0.34f * h),
-                new Vector3(0.20f * h, 0.22f * h, 0.10f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0f, 0.45f * h, 0.60f * h),
-                new Vector3(0.18f * h, 0.16f * h, 0.20f * h), MakeMaterial(Color.black));
-            Part(actor.visual, PrimitiveType.Capsule, new Vector3(0f, 0.24f * h, -0.58f * h),
-                new Vector3(0.07f * h, 0.30f * h, 0.07f * h), material, Quaternion.Euler(80f, 0f, 0f));
+            Debug.LogError("CutsceneRat (Rat.fbx) não foi encontrado.");
+            return actor;
         }
-        else
+
+        var rat = Instantiate(model, actor.visual);
+        rat.transform.localPosition = Vector3.zero;
+        rat.transform.localRotation = Quaternion.identity;
+        var renderer = rat.GetComponentInChildren<SkinnedMeshRenderer>();
+        if (renderer != null)
         {
-            // Miautriota: mais alto, corpo escuro e quepe.
-            Part(actor.visual, PrimitiveType.Capsule, new Vector3(0f, 0.38f * h, 0f),
-                new Vector3(0.62f * h, 0.40f * h, 0.62f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0f, 0.78f * h, 0.04f * h),
-                new Vector3(0.44f * h, 0.42f * h, 0.44f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(-0.18f * h, 0.98f * h, 0f),
-                new Vector3(0.16f * h, 0.20f * h, 0.10f * h), material);
-            Part(actor.visual, PrimitiveType.Sphere, new Vector3(0.18f * h, 0.98f * h, 0f),
-                new Vector3(0.16f * h, 0.20f * h, 0.10f * h), material);
-            Part(actor.visual, PrimitiveType.Cube, new Vector3(0f, 1.02f * h, 0f),
-                new Vector3(0.50f * h, 0.14f * h, 0.50f * h), MakeMaterial(new Color(0.16f, 0.18f, 0.22f)));
-            Part(actor.visual, PrimitiveType.Capsule, new Vector3(0f, 0.20f * h, -0.40f * h),
-                new Vector3(0.06f * h, 0.26f * h, 0.06f * h), material, Quaternion.Euler(70f, 0f, 0f));
+            float scale = height / Mathf.Max(0.001f, renderer.bounds.size.y);
+            rat.transform.localScale *= scale;
+            rat.transform.position += Vector3.up * (position.y - renderer.bounds.min.y);
+        }
+
+        if (miautriota)
+        {
+            Part(actor.visual, PrimitiveType.Cube, new Vector3(0f, .96f * height, .12f * height),
+                new Vector3(.42f, .11f, .34f) * height, MakeMaterial(color));
         }
 
         return actor;
@@ -110,9 +97,32 @@ public class CutsceneActor : MonoBehaviour
         if (direction.sqrMagnitude < 0.0001f) direction = Random.insideUnitSphere;
         direction.y = 0f;
 
-        transform.position += direction.normalized * distance;
+        MoveOnGround(direction.normalized * distance);
         Face(center);
         Hopping = false;
+    }
+
+    public IEnumerator Approach(Vector3 target)
+    {
+        Face(target);
+        Vector3 direction = transform.forward;
+        Hopping = true;
+        for (float elapsed = 0f; elapsed < .8f; elapsed += Time.unscaledDeltaTime)
+        {
+            Vector3 delta = target - transform.position;
+            delta.y = 0f;
+            if (delta.sqrMagnitude <= Height * Height * 2.25f) break;
+            MoveOnGround(direction * (Height * 1.7f * Time.unscaledDeltaTime));
+            yield return null;
+        }
+        Hopping = false;
+    }
+
+    public void CarryFood()
+    {
+        Part(visual, PrimitiveType.Cube, new Vector3(.24f, .28f, .36f) * Height,
+            new Vector3(.24f, .16f, .24f) * Height, MakeMaterial(new Color(1f, .63f, .15f)),
+            Quaternion.Euler(16f, 24f, 0f));
     }
 
     private void LateUpdate()
@@ -122,7 +132,7 @@ public class CutsceneActor : MonoBehaviour
         if (Fleeing)
         {
             life += dt;
-            transform.position += fleeDirection * fleeSpeed * dt;
+            MoveOnGround(fleeDirection * fleeSpeed * dt);
             if (life > 5f) Destroy(gameObject);
         }
 
@@ -131,8 +141,18 @@ public class CutsceneActor : MonoBehaviour
             float bounce = Mathf.Abs(Mathf.Sin(Time.time * 6.5f + phase)) * Height * 0.22f;
             visual.localPosition = new Vector3(0f, bounce, 0f);
         }
+        else if (visual != null) visual.localPosition = Vector3.zero;
 
         if (FacesTarget && faceTarget != null) Face(faceTarget.position);
+    }
+
+    private void MoveOnGround(Vector3 step)
+    {
+        Vector3 next = transform.position + step;
+        float rise = Mathf.Max(0.1f, Height * 0.4f);
+        if (Physics.Raycast(next + Vector3.up * rise, Vector3.down, out var hit,
+                rise * 3f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.5f)
+            transform.position = hit.point;
     }
 
     public static Material MakeMaterial(Color color)

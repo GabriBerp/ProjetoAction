@@ -47,10 +47,15 @@ public class MenuCamera : MonoBehaviour
 
     public void MoveTo(bool skinView)
     {
+        MoveTo(skinView ? skinPosition : mainPosition, Quaternion.Euler(skinView ? skinEuler : mainEuler));
+    }
+
+    public void MoveTo(Vector3 position, Quaternion rotation)
+    {
         fromPosition = basePosition;
         fromRotation = baseRotation;
-        toPosition = skinView ? skinPosition : mainPosition;
-        toRotation = Quaternion.Euler(skinView ? skinEuler : mainEuler);
+        toPosition = position;
+        toRotation = rotation;
         blend = 0f;
         offset = Vector3.zero;
     }

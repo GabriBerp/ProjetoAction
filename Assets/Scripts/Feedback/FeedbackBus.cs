@@ -21,6 +21,28 @@ public static class FeedbackBus
                 text = "Vida baixa"; color = new Color(0.9f, 0.25f, 0.2f); return true;
             case FeedbackCue.Empty:
                 text = "Vazio"; color = new Color(0.8f, 0.8f, 0.8f); return true;
+            case FeedbackCue.BagFull:
+                text = "Bolsa cheia"; color = new Color(1f, 0.75f, 0.2f); return true;
+            case FeedbackCue.BagEmpty:
+                text = "Bolsa vazia"; color = Color.white; return true;
+            case FeedbackCue.Blocked:
+                text = "Bloqueado"; color = Color.white; return true;
+            case FeedbackCue.PerfectParry:
+                text = "Defesa perfeita"; color = new Color(0.45f, 0.9f, 1f); return true;
+            case FeedbackCue.GuardBroken:
+                text = "Guarda quebrada"; color = new Color(1f, 0.65f, 0.35f); return true;
+            case FeedbackCue.WeaponBroken:
+                text = "Arma quebrou"; color = new Color(1f, 0.65f, 0.35f); return true;
+            case FeedbackCue.PuzzleCompleted:
+                text = "Enigma concluído"; color = new Color(0.5f, 1f, 0.65f); return true;
+            case FeedbackCue.BossTail:
+                text = "Golpe de cauda"; color = Color.yellow; return true;
+            case FeedbackCue.BossJump:
+                text = "Salto"; color = Color.yellow; return true;
+            case FeedbackCue.BossMissile:
+                text = "Míssil"; color = Color.yellow; return true;
+            case FeedbackCue.BossPhaseTwo:
+                text = "Gatt entrou na segunda fase"; color = Color.yellow; return true;
             case FeedbackCue.UseFailed:
                 text = "Falhou"; color = new Color(1f, 0.75f, 0.2f); return true;
             case FeedbackCue.Reload:

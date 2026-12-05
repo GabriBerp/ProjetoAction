@@ -45,6 +45,9 @@ public class Glider : MonoBehaviour
 
     void Update()
     {
+        input ??= GetComponent<IMoveInput>();
+        if (input == null) return;
+
         bool held = input.JumpHeld && !motor.Locked;
 
         if (motor.IsGrounded) armed = false;
@@ -84,6 +87,8 @@ public class Glider : MonoBehaviour
 
         // Planando nao machuca; ao fechar a asa no ar, a contagem recomeca de onde parou.
         if (fallDamage != null) fallDamage.SetSuspended(value);
+        if (isActiveAndEnabled)
+            FeedbackBus.Raise(value ? FeedbackCue.ToggleOn : FeedbackCue.ToggleOff, transform.position);
 
         if (value) GlideStarted?.Invoke();
         else GlideStopped?.Invoke();

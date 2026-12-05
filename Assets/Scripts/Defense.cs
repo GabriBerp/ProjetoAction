@@ -109,6 +109,7 @@ public class Defense : MonoBehaviour
             var attackerHealth = attacker.GetComponentInParent<Health>();
             if (attackerHealth != null) attackerHealth.ApplyStun(perfectParryStun);
             PerfectParried?.Invoke(attackerHealth);
+            FeedbackBus.Raise(FeedbackCue.PerfectParry, transform.position);
             return DefenseResult.PerfectParry;
         }
 
@@ -120,12 +121,14 @@ public class Defense : MonoBehaviour
             EndBlock();
             if (health != null) health.ApplyStun(guardBreakStun);
             GuardBroken?.Invoke();
+            FeedbackBus.Raise(FeedbackCue.GuardBroken, transform.position);
             return DefenseResult.GuardBreak;
         }
 
         SetCharges(charges - 1);
         ConsumedCharge();
         Blocked?.Invoke();
+        FeedbackBus.Raise(FeedbackCue.Blocked, transform.position);
         return DefenseResult.Blocked;
     }
 

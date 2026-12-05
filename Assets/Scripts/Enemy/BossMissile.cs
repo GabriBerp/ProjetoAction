@@ -49,6 +49,7 @@ public class BossMissile : MonoBehaviour
         exploded = true;
         CancelInvoke();
 
+        FeedbackPopups.Sound("Blast", transform.position);
         HazardVisuals.Burst(transform.position, radius);
         hitRoots.Clear();
         int n = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer, damageMask,

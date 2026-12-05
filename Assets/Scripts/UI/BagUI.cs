@@ -1,23 +1,34 @@
-﻿using System.Collections.Generic;
 using UnityEngine;
 
-// Slots da sacola. O primeiro item a sair (topo da pilha LIFO) fica no slot da frente;
-// os seguintes ficam atrÃ¡s e ligeiramente abaixo, como cartas empilhadas em profundidade.
-// No Canvas, +z afasta da cÃ¢mera: por isso o empilhamento soma z e as peÃ§as de dentro usam z negativo.
+// O bolso mantém a mesma forma cheio ou vazio. O primeiro encaixe é o topo da pilha.
 public class BagUI : MonoBehaviour
 {
     [Header("Layout (unidades do Canvas)")]
     [Tooltip("Centro do slot do item que sai primeiro.")]
     [SerializeField] private Vector3 firstSlot = new Vector3(-330f, 108f, 70f);
     [SerializeField] private Vector2 slotSize = new Vector2(46f, 34f);
-    [SerializeField] private float slotSpacing = 30f;
-    [SerializeField] private float depthStep = 10f;
 
-    private PlayerHand hand;
     private Backpack bag;
     private Transform content;
+    private TMPro.TextMeshProUGUI status;
+    private TMPro.TextMeshProUGUI[] itemLabels;
+    private Canvas sourceCanvas;
+    private Canvas textCanvas;
+    private readonly System.Collections.Generic.List<PocketText> labels = new();
 
+    private struct PocketText
+    {
+        public TMPro.TextMeshProUGUI text;
+        public Vector3 position;
+        public Vector2 size;
+        public float fontSize;
+    }
+
+    private const int Columns = 5;
+    private const float Gap = 4f;
+    private Material nextMaterial;
     private Material frameMaterial;
+    private Material leatherMaterial;
     private Material slotMaterial;
     private Material meleeMaterial;
     private Material gunMaterial;
@@ -26,17 +37,26 @@ public class BagUI : MonoBehaviour
 
     private void Start()
     {
-        hand = FindAnyObjectByType<PlayerHand>();
+        var hand = FindAnyObjectByType<PlayerHand>();
         if (hand != null) bag = hand.Bag;
 
         DioramaUI.Clear(transform);
+        sourceCanvas = GetComponentInParent<Canvas>();
+        var textRoot = new GameObject("Texto da bolsa", typeof(RectTransform), typeof(Canvas));
+        textCanvas = textRoot.GetComponent<Canvas>();
+        textCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        textCanvas.sortingOrder = 20;
 
         content = new GameObject("Conteudo").transform;
         content.gameObject.layer = gameObject.layer;
         content.SetParent(transform, false);
 
-        frameMaterial = DioramaUI.Solid(new Color(0.16f, 0.16f, 0.19f));
-        slotMaterial = DioramaUI.Solid(new Color(0.05f, 0.05f, 0.06f));
+        frameMaterial = DioramaUI.Solid(new Color(.51f, .32f, .15f));
+        leatherMaterial = DioramaUI.Solid(new Color(.32f, .18f, .095f));
+        nextMaterial = DioramaUI.Solid(new Color(.96f, .68f, .29f));
+        slotMaterial = DioramaUI.Solid(new Color(.17f, .10f, .07f));
+        BuildPocket();
+
         meleeMaterial = DioramaUI.Solid(new Color(0.82f, 0.82f, 0.86f));
         gunMaterial = DioramaUI.Solid(new Color(0.32f, 0.34f, 0.38f));
         consumableMaterial = DioramaUI.Solid(new Color(0.42f, 0.72f, 0.38f));
@@ -49,47 +69,117 @@ public class BagUI : MonoBehaviour
     private void OnDestroy()
     {
         if (bag != null) bag.Changed -= Rebuild;
+        if (textCanvas != null) Destroy(textCanvas.gameObject);
+    }
+
+    private int Capacity => bag != null ? bag.Capacity : 0;
+    private float PitchX => slotSize.x + Gap;
+    private float PitchY => slotSize.y + Gap;
+
+    private Vector3 SlotPosition(int index) =>
+        firstSlot + new Vector3(index % Columns * PitchX, -(index / Columns) * PitchY, 0f);
+
+    private void BuildPocket()
+    {
+        int columns = Mathf.Clamp(Capacity, 1, Columns);
+        int rows = Mathf.Max(1, Mathf.CeilToInt(Capacity / (float)Columns));
+        float width = (columns - 1) * PitchX + slotSize.x + 16f;
+        float height = (rows - 1) * PitchY + slotSize.y + 34f;
+        Vector3 center = firstSlot + new Vector3((columns - 1) * PitchX * .5f, 8f - (rows - 1) * PitchY * .5f, 3f);
+        DioramaUI.Part(transform, PrimitiveType.Cube, "Couro da bolsa", center,
+            new Vector3(width, height, 3f), leatherMaterial);
+        var rim = center + new Vector3(0f, height * .5f - 3f, -1.5f);
+        DioramaUI.Part(transform, PrimitiveType.Cube, "Borda costurada", rim,
+            new Vector3(width - 5f, 4f, 1.5f), frameMaterial);
+        Vector3 heading = firstSlot + new Vector3((columns - 1) * PitchX * .5f, slotSize.y * .5f + 10f, -4f);
+        status = PocketLabel("EstadoBolsa", heading, new Vector2(width - 12f, 17f), 12f);
+        status.color = new Color(1f, .88f, .64f);
+
+        itemLabels = new TMPro.TextMeshProUGUI[Capacity];
+        for (int index = 0; index < Capacity; index++)
+        {
+            Vector3 position = SlotPosition(index);
+            DioramaUI.Part(transform, PrimitiveType.Cube, "Costura do encaixe", position + Vector3.forward,
+                new Vector3(slotSize.x, slotSize.y, 1f), frameMaterial);
+            DioramaUI.Part(transform, PrimitiveType.Cube, "Encaixe " + (index + 1), position,
+                new Vector3(slotSize.x - 2f, slotSize.y - 2f, 1f), slotMaterial);
+            itemLabels[index] = PocketLabel("Nome " + (index + 1),
+                position + new Vector3(0f, -11f, 0f), new Vector2(slotSize.x - 4f, 11f), 8f);
+        }
     }
 
     private void Rebuild()
     {
         if (content == null) return;
-
+        foreach (var label in itemLabels) label.text = "";
         for (int i = content.childCount - 1; i >= 0; i--)
-            Destroy(content.GetChild(i).gameObject);
+        {
+            GameObject old = content.GetChild(i).gameObject;
+            old.SetActive(false);
+            Destroy(old);
+        }
 
         int index = 0;
         if (bag != null)
         {
-            // Items enumera do topo (prÃ³ximo a sair) para a base.
             foreach (var item in bag.Items)
             {
-                BuildSlot(index, item);
-                index++;
+                if (!(item is Component component) || component == null) continue;
+                if (index >= Capacity) break;
+                BuildSlot(index++, component);
             }
         }
-
-        content.gameObject.SetActive(index > 0);
+        status.text = $"Bolsa   {index}/{Capacity}";
     }
 
-    private void BuildSlot(int index, IPickable item)
+    private void BuildSlot(int index, Component item)
     {
-        var component = item as Component;
-        if (component == null) return;
-
         var root = new GameObject("Slot" + (index + 1)).transform;
+        root.gameObject.layer = gameObject.layer;
         root.SetParent(content, false);
-        root.localPosition = firstSlot + new Vector3(0f, -index * slotSpacing, index * depthStep);
+        root.localPosition = SlotPosition(index);
+        BuildIcon(root, item);
 
-        // Moldura + fundo do slot.
-        DioramaUI.Part(root, PrimitiveType.Cube, "Moldura", Vector3.zero,
-            new Vector3(slotSize.x, slotSize.y, 2f), frameMaterial);
-        DioramaUI.Part(root, PrimitiveType.Cube, "Fundo", new Vector3(0f, 0f, -1.2f),
-            new Vector3(slotSize.x - 6f, slotSize.y - 6f, 1.6f), slotMaterial);
+        if (index == 0)
+            DioramaUI.Part(root, PrimitiveType.Cube, "Próximo item", new Vector3(0f, slotSize.y * .5f - 1f, -2f),
+                new Vector3(slotSize.x - 3f, 2f, 1f), nextMaterial);
 
-        BuildIcon(root, component);
-        var label = DioramaUI.Label(root, "ItemName", new Vector3(0,-12,-4), new Vector2(44,12), 6, TMPro.TextAlignmentOptions.Center);
-        label.text = component.name.Split('_')[0];
+        itemLabels[index].text = item.name.Split('_')[0];
+    }
+
+    private TMPro.TextMeshProUGUI PocketLabel(string objectName,
+        Vector3 position, Vector2 size, float fontSize)
+    {
+        var go = new GameObject(objectName, typeof(RectTransform));
+        go.transform.SetParent(textCanvas.transform, false);
+        var label = go.AddComponent<TMPro.TextMeshProUGUI>();
+        label.font = DialogueFont.Default;
+        label.color = new Color(1f, .94f, .8f);
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        label.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+        label.raycastTarget = false;
+        labels.Add(new PocketText { text = label, position = position, size = size, fontSize = fontSize });
+        return label;
+    }
+
+    private void LateUpdate()
+    {
+        if (textCanvas == null) return;
+        var camera = sourceCanvas != null ? sourceCanvas.worldCamera : null;
+        textCanvas.enabled = camera != null && sourceCanvas.isActiveAndEnabled;
+        if (!textCanvas.enabled) return;
+
+        foreach (var entry in labels)
+        {
+            Vector2 center = camera.WorldToScreenPoint(transform.TransformPoint(entry.position));
+            Vector2 edge = camera.WorldToScreenPoint(transform.TransformPoint(entry.position + (Vector3)entry.size));
+            var rect = entry.text.rectTransform;
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.anchoredPosition = center;
+            rect.sizeDelta = new Vector2(Mathf.Abs(edge.x - center.x), Mathf.Abs(edge.y - center.y));
+            entry.text.fontSize = entry.fontSize * rect.sizeDelta.x / entry.size.x;
+        }
     }
 
     private void BuildIcon(Transform root, Component item)

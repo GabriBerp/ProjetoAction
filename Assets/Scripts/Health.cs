@@ -117,6 +117,7 @@ public class Health : MonoBehaviour, IDamageable, IHealth
             return;
 
         health = Mathf.Max(0, health - d);
+        if (health > 0) FeedbackPopups.Sound("Impact", transform.position);
         
         Debug.Log($"{name} - Vida restante: {health}");
 
@@ -210,6 +211,7 @@ public class Health : MonoBehaviour, IDamageable, IHealth
 
         // Eventos antes de desligar os componentes, pra eles ainda poderem reagir (ex: soltar o item)
         Died?.Invoke();
+        FeedbackPopups.Sound("Death", transform.position);
         onDied?.Invoke();
         AnyDied?.Invoke(this);
         foreach (var b in disableOnDeath) if (b != null) b.enabled = false;
